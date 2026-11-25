@@ -1,4 +1,4 @@
-// 内容类型判据、精确点赞解析与保持数组契约的稳定筛选。
+// DKContentFilterRules.m — 内容类型判据、精确点赞解析与保持数组契约的稳定筛选。
 #import "DKContentFilter.h"
 #import <CoreFoundation/CoreFoundation.h>
 #import <limits.h>

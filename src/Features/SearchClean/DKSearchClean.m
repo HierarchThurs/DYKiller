@@ -1,4 +1,4 @@
-// 搜索中间页按抖音共用的区块配置过滤；所有改写只作用于本次返回的副本。
+// DKSearchClean.m — 搜索中间页按抖音共用的区块配置过滤；所有改写只作用于本次返回的副本。
 #import "DKSearchClean.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

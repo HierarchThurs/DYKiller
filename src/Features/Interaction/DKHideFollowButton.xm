@@ -1,15 +1,4 @@
-//
-//  DKHideFollowButton.xm
-//  功能：头像下方「关注(+)」按钮的显示 / 隐藏 / 移除。
-//
-//  作用面：首页信息流 / 用户主页 / 好友分享页等竖屏播放交互层。
-//  目标视图是头像下方的 AWEPlayInteractionFollowPromptView，叠在头像块底部，不占独立行。
-//
-//  实现：
-//   - 隐藏：挂透明 mask，不改 hidden，仍可点击关注。
-//   - 移除：hidden=YES，与抖音对已关注作者的原生形态一致（头像块高度不变）；用关联对象标记本功能隐藏过的视图，
-//     切回其他档位时只还原这些视图。只设置 hidden，不写 frame。
-//
+// DKHideFollowButton.xm — 头像下方「关注(+)」按钮的三档显隐，移除时标记以便切换档位时精准还原。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -27,12 +16,12 @@ static void DKFollowButtonApply(UIView *view) {
     DKAdjustFade(view, mode == DKDisplayModeHide ? 0.0 : 1.0, CGSizeZero);
 
     if (mode == DKDisplayModeRemove) {
-        if (!view.hidden) {   // 已隐藏时不重复置位
+        if (!view.hidden) {
             view.hidden = YES;
             objc_setAssociatedObject(view, &kDKFollowBtnHiddenByDK, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
     } else if (objc_getAssociatedObject(view, &kDKFollowBtnHiddenByDK)) {
-        view.hidden = NO;     // 仅还原本功能藏过的视图
+        view.hidden = NO;
         objc_setAssociatedObject(view, &kDKFollowBtnHiddenByDK, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }

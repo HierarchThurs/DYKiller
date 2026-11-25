@@ -1,8 +1,4 @@
-//
-//  DKSettingsColorEditors.m
-//  系统颜色选择器与单行十六进制输入页。
-//  系统选色关闭时提交 #AARRGGBB；十六进制页保存时按样例的 alphaEditable 保留或移除 AA。
-//
+// DKSettingsColorEditors.m — 系统颜色选择器与单行十六进制输入页。
 
 #import "DKSettingsColorEditors.h"
 #import "DKColorHex.h"

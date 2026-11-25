@@ -1,3 +1,5 @@
+// DKProfileSettingsEntry.h — 个人主页设置入口（功能区卡片与顶栏齿轮）的构造、刷新与命中接口。
+
 #pragma once
 
 #import <UIKit/UIKit.h>

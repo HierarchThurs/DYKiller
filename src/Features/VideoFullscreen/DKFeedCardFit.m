@@ -1,33 +1,24 @@
-//
-//  DKFeedCardFit.m
-//  DYKiller
-//
-//  非视频条目的让位规则：底边约束收短与底部背景条。接入点见 DKFeedCardHooks.xm。
-//
-// 约束接管保存原常量，关闭时还原；背景条沿内容底边取样并纵向延伸。
-//
+// DKFeedCardFit.m — 非视频条目的底边约束收短与底部背景条取样。
 #import "DKFeedCardFit.h"
 #import "DKVideoFeedTable.h"
 #import "DKVideoFullscreen.h"
 #import <objc/runtime.h>
 #import <math.h>
 
-// 覆盖 @3x 像素对齐带来的亚像素漂移。
 static const CGFloat kDKCardTolerance = 0.5;
-// 从内容视图往上找视频表的层数上限：音乐卡在图文列表与集合视图 cell 里，比普通视频深。
+// 音乐卡嵌套在图文集合视图内，向上查找视频表需较大深度上限。
 static const NSUInteger kDKCardTableDepth = 16;
-// 背景条取样：合并后的首次取样与补取样的延迟。
 static const NSTimeInterval kDKSampleDelay = 0.05;
 static const NSTimeInterval kDKResampleDelay = 0.6;
 
-static char kDKConstraintOriginalKey;   // NSLayoutConstraint：接管前的 constant
+static char kDKConstraintOriginalKey;
 
 static NSHashTable<NSLayoutConstraint *> *gDKFittedConstraints;
 static NSHashTable<UIView *> *gDKBackdropHosts;
 
 struct DKFeedCardCounters {
-    NSUInteger fits;        // 写入收短后的约束常量
-    NSUInteger backdrops;   // 新建背景条
+    NSUInteger fits;
+    NSUInteger backdrops;
 };
 static struct DKFeedCardCounters gDKCardCounters[DKFeedCardTypeCount];
 static NSUInteger gDKMissingConstraints, gDKSamples, gDKSkippedSamples, gDKEmptySamples;

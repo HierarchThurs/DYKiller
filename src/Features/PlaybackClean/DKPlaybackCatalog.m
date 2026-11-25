@@ -1,5 +1,4 @@
-// 播放页类型目录：稳定身份、首次原文、用户改名与独立档位。
-// 标题解析顺序固定为「用户改名 → 旧设置语义名 → 首次原文」，三者都取不到的身份不登记。
+// DKPlaybackCatalog.m — 播放页类型目录的稳定身份、首次原文、用户改名与独立档位。
 #import "DKPlaybackCatalog.h"
 #import "DKPlaybackCleanRules.h"
 #import "DKElementRowHiding.h"
@@ -252,6 +251,7 @@ void DKPlaybackCatalogSetCustomName(DKPlaybackCatalogKind kind, NSString *identi
     else [NSUserDefaults.standardUserDefaults setObject:text forKey:key];
 }
 
+// 标题解析顺序固定为「用户改名 → 旧设置语义名 → 首次原文」；三者都取不到的身份不登记。
 NSString *DKPlaybackCatalogTitle(DKPlaybackCatalogKind kind, NSDictionary *entry) {
     NSString *identifier = DKCatalogStringField(entry, @"id");
     if (!identifier.length) return nil;

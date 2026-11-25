@@ -1,7 +1,4 @@
-//
-//  DKLongPressMenu.h
-//  长按菜单：作品与评论两种长按菜单共用的菜单项目录、移除开关与宫格列数，供各 hook 与设置页使用。
-//
+// DKLongPressMenu.h — 作品与评论两种长按菜单共用的菜单项目录、移除开关与宫格列数，供各 hook 与设置页使用。
 
 #ifndef DKLongPressMenu_h
 #define DKLongPressMenu_h
@@ -13,9 +10,9 @@ typedef NS_ENUM(NSInteger, DKLongPressMenuKind) {
     DKLongPressMenuComment = 1,   // 评论的长按菜单
 };
 
-// 目录项字段。
-static NSString *const DKLongPressMenuFieldID    = @"id";      // 菜单项标识
-static NSString *const DKLongPressMenuFieldTitle = @"title";   // 首次收录时的菜单文案
+/// 菜单目录项字段：id 为菜单项标识，title 为首次收录时的菜单文案。
+static NSString *const DKLongPressMenuFieldID    = @"id";
+static NSString *const DKLongPressMenuFieldTitle = @"title";
 
 #ifdef __cplusplus
 extern "C" {
@@ -49,7 +46,7 @@ void DKLongPressMenuNote(DKLongPressMenuKind kind, NSString *note);
 /// 输出两种菜单的设置、目录与最近一次处理摘要，供调试探针使用。
 NSString *DKLongPressMenuStatus(void);
 
-/// 作品长按菜单液态玻璃的当前状态（DKFeedMenuGlass.xm）。
+/// 作品长按菜单液态玻璃的当前状态，供诊断探针输出。
 NSString *DKFeedMenuGlassStatus(void);
 
 #ifdef __cplusplus

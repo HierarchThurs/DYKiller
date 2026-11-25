@@ -1,4 +1,4 @@
-// 清屏按钮与长按倍速提示的玻璃外观，保留原生内容和触摸入口。
+// DKPlaybackOverlayGlass.xm — 清屏按钮与长按倍速提示的玻璃外观，保留原生内容和触摸入口。
 #import "DKPlaybackOverlay.h"
 #import "DKGlassTabBar.h"
 #import "DKGlassGuard.h"

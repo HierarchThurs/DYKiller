@@ -1,7 +1,4 @@
-//
-//  DKListenHitLayer.m
-//  DYKiller
-//
+// DKListenHitLayer.m — 透明命中层的登记与命中换算：按玻璃范围找最近的原生控件。
 
 #import "DKListenHitLayer.h"
 #import <math.h>

@@ -1,3 +1,5 @@
+// DKImageOpaque.m — 逐像素扫描 alpha 求非透明包围盒（结果缓存在图片的关联对象上）。
+
 #import "DKImageOpaque.h"
 #import <objc/runtime.h>
 

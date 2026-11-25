@@ -1,9 +1,5 @@
-//
-//  DKSharePanelGlass.xm
-//  分享面板液态玻璃：卡片底色、关闭键、第三行圆钮，以及点头像后的输入覆盖层、
-//  发送按钮和表情栏。分享评论面板（长按评论 → 分享）并入同一开关，复用同一套材质。
-//  通讯录头像与输入文字本身不接管。
-//
+// DKSharePanelGlass.xm — 分享面板与分享评论面板的液态玻璃替换（面板底板、关闭键、功能圆钮、输入覆盖层、发送键与表情栏）。
+// 不接管通讯录头像与输入文字本身。
 
 #import "DouyinHeaders.h"
 #import "DKGlassFlexView.h"
@@ -113,8 +109,7 @@ static BOOL DKShareColorOpaque(UIColor *color) {
     return color && CGColorGetAlpha(color.CGColor) >= 0.99;
 }
 
-// 抖音铺的白 / 近白底板（#FFFFFF、#F3F3F4）：不透明 + 高明度 + 低饱和。
-// 与去白底那套用同一对阈值；收 CGColor 是为了同时判 UIColor 与 CALayer 的填充。
+// 判定不透明高明度低饱和浅色底板，接收 CGColor 兼容 UIColor 与 CALayer 填充。
 static BOOL DKShareCGColorIsPlate(CGColorRef color) {
     if (!color || CGColorGetAlpha(color) < 0.99) return NO;
     size_t count = CGColorGetNumberOfComponents(color);
@@ -373,7 +368,7 @@ static UIImage *DKShareDestainPlate(UIImage *image) {
 
 #pragma mark - 查找
 
-// 分享面板容器与分享评论面板的外壳都是这个类，取到只为读它的圆角。
+// 取外壳 DUXVisualEffectView 仅用于读取原生圆角。
 static UIView *DKShareEffectView(UIViewController *controller) {
     Class cls = NSClassFromString(kDKShareEffectClass);
     if (!cls || !controller.isViewLoaded) return nil;
@@ -752,8 +747,7 @@ static void DKShareRestoreOverlay(UIView *overlay) {
     }
 }
 
-// 清底色、摘原生 effect、藏顶部分割线。分享评论面板的覆盖层落在输入区白垫的玻璃上，
-// 只做到这一步；分享面板还要接着自己挂一块玻璃。
+// 清除覆盖层底色、原生 effect 与顶部分割线；分享评论面板复用下层白垫玻璃，不另挂玻璃。
 static void DKShareStripOverlay(UIView *overlay) {
     if (!overlay) return;
     DKShareRememberColor(overlay, &kOverlayColorKey, &kOverlayOpaqueKey);
@@ -766,7 +760,7 @@ static void DKShareStripOverlay(UIView *overlay) {
             objc_setAssociatedObject(overlay, &kOverlayEffectKey,
                                      effectView.effect, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        // 本函数会被覆盖层自己的布局回调反复调用，重复写 effect 会再挑一次布局。
+        // 避免在布局回调中重复写 nil 再次触发布局。
         if (effectView.effect) effectView.effect = nil;
     }
     objc_setAssociatedObject(overlay, &kOverlayTakenKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -801,7 +795,6 @@ static BOOL DKShareIsSendButton(UIView *view) {
     if (!view) return NO;
     if (CGRectGetHeight(view.bounds) < 36.0) return NO;
 
-    // 覆盖层内先按语义类名识别，再对其他 UIControl 使用标题判定。
     NSString *className = NSStringFromClass(view.class);
     if ([className containsString:@"ShareAdditionTextButton"]) return YES;
     if (![view isKindOfClass:UIControl.class]) return NO;
@@ -976,8 +969,7 @@ static void DKShareRestoreInput(AWESharePanelViewController *content) {
 
 #pragma mark - 分享评论面板
 
-// 不透明浅色底板槽：记原色清透明，最底层挂一块玻璃。
-// corners 为 nil 时圆角交给宿主的裁剪，只在新建玻璃时写一次。
+// 接管不透明浅色底板槽并挂底层玻璃；corners 为 nil 时由宿主裁剪圆角。
 static UIVisualEffectView *DKShareApplyPlate(UIView *slot, UICornerConfiguration *corners,
                                              UIViewController *controller)
     API_AVAILABLE(ios(26.0)) {
@@ -1004,8 +996,7 @@ static void DKShareRestorePlate(UIView *slot) {
     DKShareRestoreColor(slot, &kPlateColorKey, &kPlateOpaqueKey);
 }
 
-// 白卡片底画在行内一层非视图 CALayer 上：CAShapeLayer 看 fillColor、普通层看 backgroundColor。
-// 同一行还有一层行间分割线，靠「够不够一块卡片大」把它排除掉。
+// 卡片底为行内非视图 CALayer（CAShapeLayer 或普通层），按可用尺寸排除同层分割线。
 static CGRect DKShareCardRect(CALayer *layer) {
     if ([layer isKindOfClass:CAShapeLayer.class]) {
         CGPathRef path = ((CAShapeLayer *)layer).path;
@@ -1022,7 +1013,7 @@ static CGRect DKShareCardRect(CALayer *layer) {
 static CALayer *DKShareCardLayer(UIView *view, NSUInteger depth) {
     if (!view || depth > 3) return nil;
     for (CALayer *layer in view.layer.sublayers) {
-        // 视图自带的层由视图那条路处理，只认抖音直接加上来的绘制层。
+        // 跳过 UIView 宿主层，仅匹配直接添加的绘制 sublayer。
         if ([layer.delegate isKindOfClass:UIView.class]) continue;
         CGColorRef fill = [layer isKindOfClass:CAShapeLayer.class]
             ? ((CAShapeLayer *)layer).fillColor : layer.backgroundColor;
@@ -1037,12 +1028,8 @@ static CALayer *DKShareCardLayer(UIView *view, NSUInteger depth) {
     return nil;
 }
 
-// 行间分割线与卡片底是同一层视图上的两个非视图 sublayer。每行成了独立胶囊之后那条线会浮在
-// 两枚胶囊中间的空隙里，要藏起来。判据与 DKShareFindDivider 同款，只是那条找视图、这条找层：
-// 卡片层本身按指针排除，剩下的按「细长」认——卡片有一整行那么高，分割线是亚像素。
-// 只接管当前可见的那条：抖音自己就藏起来的（末行、或它另有判断）不必碰，
-// 也就不会在还原时把一条本不该出现的线写回去。
-// 高度不设下限——描边画的一条线，路径包围盒高度是 0。
+// 行间分割线与卡片底同为非视图 sublayer，拆成独立胶囊后隐藏可见的细长分割线。
+// 高度不设下限（描边路径包围盒高度可为 0）；跳过已隐藏的层，避免还原时误显。
 static CALayer *DKShareFindCardDivider(UIView *host, CALayer *card) {
     for (CALayer *layer in host.layer.sublayers) {
         if (layer == card || layer.hidden || [layer.delegate isKindOfClass:UIView.class]) continue;
@@ -1052,7 +1039,7 @@ static CALayer *DKShareFindCardDivider(UIView *host, CALayer *card) {
     return nil;
 }
 
-// 抖音复用行之后会把 hidden 写回来，每轮布局都重设一次。记着的层脱离层级就重新找。
+// 复用后会重写 hidden，每轮布局重设；层脱离层级时重新查找。
 static void DKShareHideCardDivider(UICollectionViewCell *cell, UIView *host, CALayer *card) {
     CALayer *divider = objc_getAssociatedObject(cell, &kCardDividerKey);
     if (divider && !divider.superlayer) {
@@ -1063,7 +1050,6 @@ static void DKShareHideCardDivider(UICollectionViewCell *cell, UIView *host, CAL
     if (!divider) {
         divider = DKShareFindCardDivider(host, card);
         if (!divider) return;
-        // 判据已经排掉了藏着的层，记下的原状态恒为「可见」。
         objc_setAssociatedObject(cell, &kCardDividerKey, divider, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(cell, &kCardDividerHiddenKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
@@ -1092,15 +1078,12 @@ static void DKShareRestoreCardCell(UICollectionViewCell *cell) {
     [gCardCells removeObject:cell];
 }
 
-// 每行一枚独立胶囊：矩形取抖音那块卡片底的实际几何，上下各内缩 kDKShareCardGapInset 让相邻两行
-// 之间露出面板玻璃，圆角交给系统 capsuleConfiguration 按内缩后的高度算，行序与行数都不参与。
-// covered：输入区白垫整段罩住了卡片。此时卡片玻璃要藏起来，否则它会从白垫玻璃底下透成
-// 一块更亮的矩形（同一处三层玻璃）；填充与分割线仍保持清掉 / 隐藏，写回去会更显眼。
+// 按卡片层几何上下内缩挂独立胶囊玻璃。covered 表示被输入区白垫遮盖：
+// 此时隐藏卡片玻璃避免三层叠加，同时保持清除填充与隐藏分割线。
 static void DKShareApplyCardCell(UICollectionViewCell *cell, UIViewController *controller,
                                  BOOL covered)
     API_AVAILABLE(ios(26.0)) {
     CALayer *layer = objc_getAssociatedObject(cell, &kCardLayerKey);
-    // 抖音换掉绘制层时旧层会脱离层级，记着的那个再清也没用，重新找一次。
     if (layer && !layer.superlayer) {
         objc_setAssociatedObject(cell, &kCardLayerKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(cell, &kCardFillKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -1113,8 +1096,7 @@ static void DKShareApplyCardCell(UICollectionViewCell *cell, UIViewController *c
         ? (UIView *)layer.superlayer.delegate : nil;
     if (!host) return;
 
-    // 玻璃挂到行最底层，而不是塞进持有卡片底的那层视图：那层里还有别的裸 sublayer，
-    // insertSubview:atIndex:0 只在视图之间排序，玻璃会排到裸层之后把它们盖掉。
+    // 玻璃挂在 cell 最底层而非卡片宿主视图内，避免 insertSubview:atIndex:0 盖住宿主上的裸 sublayer。
     CGRect rect = CGRectInset([host convertRect:DKShareCardRect(layer) toView:cell],
                               0.0, kDKShareCardGapInset);
     if (!DKShareRectUsable(rect)) return;
@@ -1127,7 +1109,7 @@ static void DKShareApplyCardCell(UICollectionViewCell *cell, UIViewController *c
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [gCardCells addObject:cell];
     }
-    // 复用后抖音会把填充写回来，每次布局都清一次；行间分割线同理。
+    // 复用后会重写填充与分割线，每轮布局补清。
     if (shape) ((CAShapeLayer *)layer).fillColor = NULL;
     else layer.backgroundColor = NULL;
     DKShareHideCardDivider(cell, host, layer);
@@ -1155,8 +1137,7 @@ static BOOL DKShareIsCommentSheet(UIViewController *controller) {
     return [NSStringFromClass(controller.class) isEqualToString:kDKShareCommentSheetClass];
 }
 
-// 底色槽只按「画底的普通视图」排除，不按类名精确匹配：
-// KVO / 动画会给视图换 isa，object_getClass 拿到的是运行时子类，精确比类会漏判。
+// 排除已知非底板基类而非精确比对 UIView 类名，避免 KVO/动画动态子类漏判。
 static BOOL DKShareCanBePlate(UIView *view) {
     return ![view isKindOfClass:UIScrollView.class]
         && ![view isKindOfClass:UIVisualEffectView.class]
@@ -1165,7 +1146,6 @@ static BOOL DKShareCanBePlate(UIView *view) {
         && ![view isKindOfClass:UILabel.class];
 }
 
-// 面板底色槽：外壳 contentView 里那张满幅不透明浅底。
 static UIView *DKShareCommentSlot(UIView *shell) {
     UIView *host = [shell isKindOfClass:UIVisualEffectView.class]
         ? ((UIVisualEffectView *)shell).contentView : shell;
@@ -1207,7 +1187,6 @@ static void DKShareCommentWalk(UIViewController *list, UIView **overlay,
         }
         if (!found || !DKShareCanBePlate(subview)) continue;
         if (!DKShareCGColorIsPlate(subview.backgroundColor.CGColor)) continue;
-        // 1pt 余量：白垫和覆盖层顶边对齐，浮点噪声不该判成「没框住」。
         if (CGRectGetMinY(subview.frame) > CGRectGetMinY(found.frame) + 1.0) continue;
         if (CGRectGetMaxY(subview.frame) < CGRectGetMaxY(found.frame) - 1.0) continue;
         if (CGRectGetWidth(subview.frame) < CGRectGetWidth(found.frame) - 1.0) continue;
@@ -1299,7 +1278,6 @@ static void DKShareCommentSync(UIViewController *sheet) API_AVAILABLE(ios(26.0))
     if (panel) DKShareApplyStyle(style, YES);
 }
 
-// 面板外壳是 Swift 类、布局回调不保证经过被挂钩的基类，行自己也能把整面板的同步带起来。
 static UIViewController *DKShareCommentSheetForView(UIView *view) {
     for (UIResponder *responder = view.nextResponder; responder; responder = responder.nextResponder) {
         if ([responder isKindOfClass:UIViewController.class]
@@ -1576,7 +1554,7 @@ static void DKShareRefreshVisible(void) {
 
 %end
 
-// 分享评论面板的外壳，按类名只认这一种 DUX 弹层；分享面板走它自己那条 hook。
+// 仅处理分享评论面板的 DUXContentSheet。
 %hook DUXContentSheet
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -1607,8 +1585,7 @@ static void DKShareRefreshVisible(void) {
         if (objc_getAssociatedObject(self, &kCardGlassKey)) DKShareRestoreCardCell(self);
         return;
     }
-    // 面板外壳是 Swift 类、它的布局回调不保证经过被挂钩的基类，行这一路是同步的主驱动：
-    // 白垫是选人之后才加进来的，只有每次列表布局都重扫一遍才接得住。
+    // 面板外壳为 Swift 类，基类布局回调不保证触发，以行布局驱动整面板与选人白垫重扫。
     if (@available(iOS 26.0, *)) {
         UIViewController *sheet = DKShareCommentSheetForView(self);
         if (sheet) DKShareCommentSync(sheet);
@@ -1632,9 +1609,7 @@ static void DKShareRefreshVisible(void) {
     %orig;
 }
 
-// 单选 ↔ 多选切换只换发送按钮、不改覆盖层高度，面板那层布局回调不一定跑，
-// 由被接管的覆盖层自己补一次。判据先看关联对象，未接管的 effect view 直接返回。
-// 分享评论面板还要顺带重扫一次白垫——它和覆盖层不是同时到位的。
+// 单选/多选切换可能不触发面板布局，在已接管覆盖层布局时补同步发送按钮及评论面板白垫。
 - (void)layoutSubviews {
     %orig;
     if (!objc_getAssociatedObject(self, &kOverlayTakenKey) || !DKShareEnabled()) return;

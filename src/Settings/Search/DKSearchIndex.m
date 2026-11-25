@@ -1,13 +1,10 @@
-//
-//  DKSearchIndex.m
-//
+// DKSearchIndex.m — 设置搜索的索引构建、规范化与匹配打分实现。
 
 #import "DKSearchIndex.h"
 #import "DKSettingsInternal.h"
 #import "DKSettingsLayout.h"
 #import <stdlib.h>
 
-// 字段权重。
 static const CGFloat kDKSearchWeightTitle = 1.0;
 static const CGFloat kDKSearchWeightPage = 0.45;
 static const CGFloat kDKSearchWeightSection = 0.35;
@@ -84,7 +81,6 @@ static NSArray<NSString *> *DKSearchTokens(NSString *query) {
 
 #pragma mark - 匹配
 
-// query 的字符是否按顺序出现在 field 里。
 static BOOL DKSearchSubsequence(NSString *query, NSString *field) {
     NSUInteger cursor = 0, length = field.length;
     for (NSUInteger index = 0; index < query.length; index++) {
@@ -277,7 +273,6 @@ static DKSearchEntry *DKMakeEntry(NSString *identifier, NSString *title, NSStrin
     return entry;
 }
 
-// 布局表递归：产出设置行、动作行与子页入口。
 static NSUInteger DKCollectSections(NSArray<DKSettingsSection *> *sections,
                                     NSArray<DKSettingsPage *> *ancestors,
                                     NSString *pageTitle,

@@ -1,19 +1,4 @@
-//
-//  DKTabBarPageImmersion.xm
-//  功能：底栏页面底部沉浸。悬浮玻璃底栏或视频全屏任一开启时，商城页（AWEECNewBottomMallViewController /
-//  AWEECNewMallViewController）与个人主页二级分页容器（收藏页等 AWEProfileBaseContainerViewController）
-//  不再扣除底栏高度，页面内容延伸到屏幕底边，在玻璃底栏或透明底栏下沉浸；两个开关都关闭时还原原生让位。
-//
-//  实现：
-//   - 商城页：buildUI 挂载 self.mallMainVC.view（IESECMallCoreViewController.view）时用 Masonry 安装
-//     bottom = self.view.bottom - 底栏高度 的约束；沉浸时把该约束的 constant 置 0，原值记在约束上，关闭时还原。
-//   - 个人主页二级分页容器：isInUserHomePage && !isInLandingPage 时，原生在 heightForSectionController:
-//     里扣除底栏高度、在 setupCollectionView: 里补同样大小的 contentInset.bottom。沉浸时让
-//     heightForSectionController: 按非主页口径计算（不扣除），外层 AWEProfileStickCollectionView 的
-//     contentInset.bottom 同步为 0（contentSize.height + bottomInset 不变，吸顶阈值不受影响），
-//     再刷新 AWETabContainerSectionCell 与分页列表布局。
-//   - 触发：两类页面各自的布局回调，以及两个开关改动时的 DKTabBarPageImmersionSetNeedsUpdate。
-//
+// DKTabBarPageImmersion.xm — 底栏页面底部沉浸：商城页与个人主页二级分页取消底部让位。
 
 #import "DKTabBarPageImmersion.h"
 #import "DKGlassTabBar.h"

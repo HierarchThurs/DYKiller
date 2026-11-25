@@ -1,3 +1,4 @@
+// DKNoteNativeTopBarGlass.xm — 图文详情页原生顶栏的玻璃替换：返回/搜索圆钮与作者、推荐、分页胶囊。
 #import "DKChatGlassStore.h"
 #import "DKGlassGuard.h"
 #import "DKImageOpaque.h"

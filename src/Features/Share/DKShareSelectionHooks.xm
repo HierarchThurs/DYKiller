@@ -1,4 +1,4 @@
-// 分享评论选人后的状态同步与发送按钮布局入口。
+// DKShareSelectionHooks.xm — 分享评论选人后的状态同步与发送按钮布局入口。
 #import "DKShareSelectionHooks.h"
 #import "DKGlassGuard.h"
 #import <objc/runtime.h>

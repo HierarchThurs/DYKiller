@@ -1,4 +1,4 @@
-// 分享面板的动态功能目录与数据过滤。
+// DKShareMenu.h — 分享面板的动态功能目录与数据过滤。
 #ifndef DKShareMenu_h
 #define DKShareMenu_h
 

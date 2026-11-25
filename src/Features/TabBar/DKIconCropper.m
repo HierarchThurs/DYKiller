@@ -1,23 +1,18 @@
-//
-//  DKIconCropper.m
-//
+// DKIconCropper.m — 圆形图标裁剪页的实现与取景渲染。
 
 #import "DKIconCropper.h"
 
 #import <QuartzCore/QuartzCore.h>
 #import <math.h>
 
-// 工作图的长边上限。归一到这个尺寸后「图像点 == 像素」，裁剪换算不必再乘 image.scale，
-// 也顺带把 4000px 级照片的缩放手感压下来。
+// 工作图长边上限，归一到 scale=1 使点与像素一一对应。
 static const CGFloat kDKCropWorkingMaxSide = 2048.0;
-// 输出边长：上限之内按裁剪区自身的像素数取，绝不放大——放大只增体积不增细节。
+// 输出边长钳位范围，不放大原图。
 static const CGFloat kDKCropOutputMaxSide = 512.0;
 static const CGFloat kDKCropOutputMinSide = 128.0;
-// 圆窗四周留白与底部按钮条。
 static const CGFloat kDKCropWindowMargin = 32.0;
 static const CGFloat kDKCropBarHeight = 56.0;
 static const CGFloat kDKCropButtonWidth = 96.0;
-// 最大放大倍数，相对「铺满圆窗」的那一档。
 static const CGFloat kDKCropMaxZoomFactor = 6.0;
 
 #pragma mark - 入图归一
@@ -65,7 +60,6 @@ static UIImage *DKCropNormalize(UIImage *image) {
     self = [super initWithNibName:nil bundle:nil];
     if (!self) return nil;
 
-    // 校验必须排在 super init 之后：在那之前 return nil 会漏掉 +alloc 出来的那块内存。
     _working = image ? DKCropNormalize(image) : nil;
     if (!_working) return nil;
 
@@ -163,8 +157,7 @@ static UIImage *DKCropNormalize(UIImage *image) {
     [self resetFraming];
 }
 
-// 圆窗四周的留白交给 contentInset：可滚动范围因此恰好等于「图始终盖满圆窗」的范围，
-// 既不用自己夹 contentOffset，也不会出现内容比 bounds 小时被系统推到角落。
+// 以圆窗四周留白作为 contentInset，天然约束图片始终铺满圆窗。
 - (void)resetFraming {
     CGRect window = self.cropWindow;
     CGRect bounds = self.view.bounds;
@@ -192,8 +185,7 @@ static UIImage *DKCropNormalize(UIImage *image) {
 
 #pragma mark - 裁剪
 
-// 工作图已归一到 scale 1，故「内容坐标 ÷ 缩放」直接就是像素坐标。
-// 边长与原点分别夹进图像范围：正方形先于位置保证，避免弹性回弹途中点完成裁出长方形。
+// 工作图 scale=1，直接换算像素坐标；先保正方形边长再钳位原点，避免回弹中裁出非正方形。
 - (UIImage *)croppedImage {
     CGImageRef source = self.working.CGImage;
     CGFloat zoom = self.scrollView.zoomScale;

@@ -1,10 +1,4 @@
-//
-//  DKAudioProbe.mm
-//  DYKiller
-//
-//  采样窗口编排与结果组装。全部工作都在主线程或后台线程完成，
-//  实时路径见 DKAudioTap。
-//
+// DKAudioProbe.mm — 采样窗口编排与结果组装，实时取样在 DKAudioTap。
 
 #import "DKAudioProbe.h"
 #import "DKAudioHooks.h"
@@ -322,9 +316,7 @@ DKAudioProbeCapture *DKAudioProbeBuildCapture(NSArray *mediaSnapshots, NSDiction
     else if (callbackSources > 0) actualState = @"callbacks-without-pcm";
     else actualState = @"no-active-backend";
 
-    // 不可读帧优先于其余判定：有不可读帧就说明 buffer 排布没被读对，此时哪怕录到了"信号"
-    // 也是拼错的波形。beta2 就是在 unreadableFrames == 采样总帧数的情况下照样报
-    // linear-pcm-signal-recorded，把一份错数据当成好数据交了出去。
+    // 不可读帧优先于其余判定：有不可读帧说明 buffer 排布没被读对，此时录到的"信号"也是拼错的波形。
     uint64_t unreadableFrames = [counters[@"unreadableFrames"] unsignedLongLongValue];
     NSString *pcmDisposition = @"no-linear-pcm-output-observed";
     if (unreadableFrames > 0) pcmDisposition = @"layout-mismatch-frames-dropped";

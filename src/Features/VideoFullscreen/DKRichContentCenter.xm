@@ -1,4 +1,4 @@
-// 图文画面按外层 Cell 居中，保留原生横向布局；超长静态图完整显示。
+// DKRichContentCenter.xm — 图文画面按外层 Cell 居中，保留原生横向布局；超长静态图完整显示。
 
 #import "DKVideoFullscreen.h"
 #import "DKUtils.h"

@@ -1,3 +1,4 @@
+// DKNoteDetailGlassShared.m — 详情页栏玻璃的尺寸常量、命中登记与外层滚动视图裁剪的保存还原。
 #import "DKNoteDetailGlassShared.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"

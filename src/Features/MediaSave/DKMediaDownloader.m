@@ -1,3 +1,4 @@
+// DKMediaDownloader.m — 顺序下载与重试，进度按已完成的候选数累计。
 #import "DKMediaDownloader.h"
 #import "DKMediaFormat.h"
 

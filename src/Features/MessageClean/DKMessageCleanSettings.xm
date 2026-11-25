@@ -1,9 +1,4 @@
-//
-//  DKMessageCleanSettings.xm
-//  DYKiller
-//
-//  消息页精简各项的设置登记：三档单选（显示 / 隐藏 / 移除），改值后立即刷新消息页。
-//
+// DKMessageCleanSettings.xm — 消息页精简设置：三档单选，改值后立即刷新消息页。
 
 #import "DKMessageClean.h"
 #import "DKKeys.h"

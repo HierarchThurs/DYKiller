@@ -1,3 +1,5 @@
+// DKInteractionIconRules.m — 互动图标的槽位识别：把抖音的图标资源名映射到设置槽位。
+
 #import "DKInteractionIconRules.h"
 #import "DKKeys.h"
 

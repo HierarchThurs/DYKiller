@@ -1,4 +1,4 @@
-// 媒体保存单元：一次保存里的一项内容及其候选下载地址。
+// DKMediaSaveItem.h — 媒体保存单元：一次保存里的一项内容及其候选下载地址。
 #ifndef DKMediaSaveItem_h
 #define DKMediaSaveItem_h
 

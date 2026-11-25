@@ -1,4 +1,4 @@
-// 下载结果的格式判定与转换：按文件头识别，相册不可用的编码在这里拒收。
+// DKMediaFormat.h — 下载结果的格式判定与转换，相册不可用的编码在这里拒收。
 #ifndef DKMediaFormat_h
 #define DKMediaFormat_h
 

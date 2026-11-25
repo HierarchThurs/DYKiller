@@ -1,8 +1,4 @@
-//
-//  DKBackupModel.h
-//  备份的数据模型：可备份项、读入的备份文档，以及按文档算出的恢复计划。
-//  只依赖 Foundation，与抖音设置类脱钩。
-//
+// DKBackupModel.h — 备份项、备份文档与恢复计划的数据模型（纯 Foundation，不依赖抖音设置类）。
 
 #ifndef DKBackupModel_h
 #define DKBackupModel_h
@@ -11,7 +7,6 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// 一个可备份的设置项，由设置项上的声明复制而来。
 @interface DKBackupEntry : NSObject
 @property (nonatomic, copy, readonly) NSString *identifier;      // 设置项键
 @property (nonatomic, copy, readonly) NSString *title;
@@ -43,7 +38,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy) NSDictionary<NSString *, NSString *> *fileErrors;   // 图片名 → 核对失败原因
 @end
 
-/// 一项设置的变化。
 @interface DKBackupChange : NSObject
 @property (nonatomic, strong, readonly) DKBackupEntry *entry;
 @property (nonatomic, copy, readonly) NSArray *oldValues;
@@ -55,7 +49,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, readonly) NSString *briefText;
 @end
 
-/// 不恢复的一项及原因。
 @interface DKBackupSkip : NSObject
 @property (nonatomic, copy, readonly) NSString *title;
 @property (nonatomic, copy, readonly) NSString *reason;

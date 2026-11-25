@@ -1,4 +1,4 @@
-// 配置快照按批次复用；数据处理留在宿主调用线程。
+// DKContentFilterConfig.m — 配置快照按批次复用；数据处理留在宿主调用线程。
 #import "DKContentFilter.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

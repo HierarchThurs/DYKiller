@@ -1,10 +1,4 @@
-//
-//  DKTopChannelCapsule.h
-//  DYKiller
-//
-//  顶栏频道胶囊：胶囊底板与玻璃选中块挂在原生频道条内，频道、滚动与切换全部沿用原生；
-//  本类负责选中块跟随与按压、长按拖选两个手势。
-//
+// DKTopChannelCapsule.h — 顶栏频道胶囊：玻璃底板与选中块，选中跟随、按压与长按拖选手势。
 
 #ifndef DKTopChannelCapsule_h
 #define DKTopChannelCapsule_h

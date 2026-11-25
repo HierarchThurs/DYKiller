@@ -1,10 +1,4 @@
-//
-//  DKChatInput.h
-//  DYKiller
-//
-//  聊天输入区：普通私聊/群聊宿主判定、组件查找、布局登记，以及悬浮玻璃的单一同步入口。
-//  抖音私有类声明集中在 DouyinHeaders.h 的「聊天输入功能组用到的类」分区。
-//
+// DKChatInput.h — 聊天输入区的基础设施：宿主判定、组件查找、布局登记与玻璃同步入口。
 
 #ifndef DKChatInput_h
 #define DKChatInput_h

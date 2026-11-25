@@ -1,10 +1,4 @@
-//
-//  DKTabBarIconDraw.m
-//  DYKiller
-//
-//  图形按设计稿逐条还原：实心版的「白 / 黑」mask 在这里对应「正常绘制 / Clear 混合挖空」，
-//  实心主体同时描边，保持与线框版相同的外轮廓与圆角。
-//
+// DKTabBarIconDraw.m — 底栏图标的 CoreGraphics 绘制实现。
 
 #import "DKTabBarIconDraw.h"
 

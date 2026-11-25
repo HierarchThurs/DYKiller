@@ -1,4 +1,4 @@
-// 按原生底部容器归属覆盖全部底部相关栏目：清除行内承载内容的底色，文字、图标与分隔圆点保留。
+// DKRelatedBarBackground.m — 按原生底部容器归属覆盖全部底部相关栏目：清除行内承载内容的底色，文字、图标与分隔圆点保留。
 #import "DKRelatedBarBackground.h"
 #import "DKPlaybackCatalog.h"
 #import "DKPlaybackCleanRules.h"

@@ -1,15 +1,5 @@
-//
-//  DKFriendRecommendCardFilter.xm
-//  DYKiller
-//
-//  朋友页精简 —— 移除朋友页内容流里的「看看朋友推荐的作品」卡片。
-//
-//  实现：
-//   - 朋友页内容流响应（AWEFamiliarFeedResponseModel，预加载为 AWEFamiliarFeedPreloadResponse）的 cardList 是
-//     AWEConcernCardModel 数组，数据控制器经 cardList 读取并转换成作品列表。卡片条目 type 为 8，其 aweme 带 friendRecommendCard。
-//   - 开关打开时 cardList 按当前条目生成去掉卡片条目的可变数组，保留原数组；
-//     卡片不进入内容流，前后作品直接相连。从下一次加载或刷新起生效，已加载的列表不动。
-//
+// DKFriendRecommendCardFilter.xm — 移除朋友页内容流「看看朋友推荐的作品」卡片（type 8 且 aweme 带 friendRecommendCard）。
+// 在响应与预加载模型的 cardList 中过滤并返回新可变数组，从下次加载起生效。
 
 #import "DouyinHeaders.h"
 #import "DKFriendClean.h"

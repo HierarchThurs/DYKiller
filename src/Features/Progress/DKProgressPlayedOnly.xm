@@ -1,17 +1,4 @@
-//
-//  DKProgressPlayedOnly.xm
-//  功能：进度条只显示已播时长 —— 进度条只画已播放的部分，不显示未播放的轨道。
-//
-//  实现：
-//   - AWEFeedProgressSlider 的整宽轨道是子视图 sliderRightView（底色即 maximumTrackTintColor），
-//     已播段与拇指是叠在其上的图层。开关打开时给轨道挂全透明 mask（DKAdjustFade），
-//     不改颜色、alpha、hidden 与 frame；关闭时摘掉自己的 mask。
-//   - 进度条随 cell 复用，换视频不重建。布局时（首次布局、暂停加粗）套用并登记到弱引用表，
-//     开关切换后对已登记的进度条即时刷新。
-//   - 只改轨道的可见性：进度条何时显示仍由抖音与「进度条常显」决定；拖动时显示的
-//     AWEFakeProgressSliderView 保持原生。
-//   - 设置项登记在本文件 %ctor，布局见 DKSettingsLayout.m「功能增强 › 视频」。
-//
+// DKProgressPlayedOnly.xm — 进度条只显示已播段。
 
 #import "DKProgressPlayedOnly.h"
 #import "DouyinHeaders.h"
@@ -22,6 +9,7 @@
 
 static NSHashTable<AWEFeedProgressSlider *> *gDKPlayedOnlySliders;
 
+// 对整宽轨道挂透明 mask 而非改原生 alpha/hidden/frame：不干扰抖音自己写轨道状态，拖动假进度条保持原生。
 static UIView *DKProgressPlayedOnlyTrack(AWEFeedProgressSlider *slider) {
     return [slider respondsToSelector:@selector(sliderRightView)] ? slider.sliderRightView : nil;
 }

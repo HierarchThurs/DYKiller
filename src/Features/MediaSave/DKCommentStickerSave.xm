@@ -1,4 +1,4 @@
-// 评论表情长按菜单：在「添加到表情」后并列「保存表情包」，由评论 cell 响应并按评论模型保存原表情。
+// DKCommentStickerSave.xm — 评论表情长按菜单：在「添加到表情」后并列「保存表情包」，按评论模型保存原表情。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
 #import "DKSettings.h"

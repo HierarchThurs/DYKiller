@@ -1,4 +1,4 @@
-// 视频全屏下特殊卡、音乐卡与文章的内容视口及背景接入。
+// DKFeedCardHooks.xm — 视频全屏下特殊卡、音乐卡与文章的内容视口及背景接入点。
 #import "DKFeedCardFit.h"
 #import "DKVideoFullscreen.h"
 #import <dlfcn.h>

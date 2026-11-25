@@ -1,7 +1,4 @@
-//
-//  DKTopChannels.h
-//  顶部频道：扫描目录与开关键的共享接口，过滤 hook 与设置页共用。
-//
+// DKTopChannels.h — 顶部频道的扫描目录与开关键共享接口，过滤 hook 与设置页共用。
 
 #ifndef DKTopChannels_h
 #define DKTopChannels_h

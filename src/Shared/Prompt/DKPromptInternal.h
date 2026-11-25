@@ -1,3 +1,5 @@
+// DKPromptInternal.h — 提示组件内部协议：会话私有状态、协调器接口与主线程串行化辅助。
+
 #import "DKPrompt.h"
 @class DKPromptScenePresenter;
 

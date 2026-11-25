@@ -1,18 +1,6 @@
-//
-//  DKFeedMenuGlass.xm
-//  长按菜单：作品长按菜单液态玻璃 —— 面板外壳的模糊换成一层 Regular / Clear 玻璃。
-//
-//  实现：
-//   - 面板外壳是 DUX 弹层的 DUXVisualEffectView（20pt 顶圆角、UIBlurEffect）；只处理装着
-//     作品长按菜单或弹幕设置的外壳。
-//   - 外壳 effect 记下后清空，contentView 最底层挂一块玻璃，满幅的面板底色视图隐藏；原生行的卡片常态底色去掉，
-//     与玻璃融为一体，按下态保持原生高亮。
-//   - 抖音给弹层与外壳 contentView 设了深色主题偏好；接管时取消偏好、之后的深色偏好也拦下，
-//     菜单跟随抖音全局主题：浅色时文字与图标为黑色，深色时为白色。
-//   - 玻璃深浅按菜单文字色判定：浅色文字（深色菜单）用深色玻璃。
-//   - 抖音主题刷新会给 contentView 里的 effect view 重写一个 Regular 玻璃，玻璃上的 effect 写入一律换回当前材质；
-//     外壳后续再写 effect 时也拦下。关闭开关后还原 effect、底色视图与深色偏好，并拿掉玻璃。
-//
+// DKFeedMenuGlass.xm — 作品长按菜单与弹幕设置面板的液态玻璃：外壳模糊换成一层 Regular / Clear 玻璃。
+// 外壳 effect 记下后清空，contentView 最底层挂玻璃，隐藏满幅面板底色并去掉行卡片常态底色；玻璃深浅按菜单文字色判定。
+// 接管时取消并拦下抖音的深色主题偏好，主题刷新重写的 effect 换回当前材质；关闭开关还原 effect、底色视图与深色偏好并拿掉玻璃。
 
 #import "DouyinHeaders.h"
 #import "DKGlassFlexView.h"

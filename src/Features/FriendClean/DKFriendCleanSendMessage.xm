@@ -1,16 +1,5 @@
-//
-//  DKFriendCleanSendMessage.xm
-//  DYKiller
-//
-//  朋友页精简 —— 作品右侧头像下方的「私信」图标，凡出现处都生效。
-//
-//  实现：
-//   - 图标由 AWEPlayInteractionUserAvatarSendMsgController 管理：作品激活与关注状态变化都经显示闸门
-//     shouldShowSendMessageView:，显示走 showSendMessageViewWithAnimation:，收起走 hideSendMessageView。
-//   - 移除：闸门返回 NO，显示点也不再执行，图标按抖音原生方式不出现，头像不受影响。
-//   - 隐藏：图标视图（阴影与图标都在其中）挂全透明 mask，点击照常打开私信。
-//   - 设置改动：改成移除时对已见控制器 hideSendMessageView；改回时按闸门重新判定，应显示则 showSendMessageViewWithAnimation:NO。
-//
+// DKFriendCleanSendMessage.xm — 作品右侧头像下方「私信」图标精简。
+// 移除拦截显示闸门与展示入口，隐藏时对 sendMessageView 挂透明 mask，设置恢复时按闸门重判展示。
 
 #import "DouyinHeaders.h"
 #import "DKFriendClean.h"

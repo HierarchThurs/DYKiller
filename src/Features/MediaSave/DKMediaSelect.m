@@ -1,3 +1,4 @@
+// DKMediaSelect.m — 从选址输入字典里挑出无水印、相册可用的候选地址。
 #import "DKMediaSelect.h"
 
 static NSArray *DKArray(id value) { return [value isKindOfClass:NSArray.class] ? value : nil; }

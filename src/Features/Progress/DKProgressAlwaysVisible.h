@@ -1,9 +1,4 @@
-//
-//  DKProgressAlwaysVisible.h
-//  DYKiller
-//
-//  进度条常显：所有视频常态下都显示底部进度条。
-//
+// DKProgressAlwaysVisible.h — 进度条常显功能的探针输出接口。
 
 #ifndef DKProgressAlwaysVisible_h
 #define DKProgressAlwaysVisible_h

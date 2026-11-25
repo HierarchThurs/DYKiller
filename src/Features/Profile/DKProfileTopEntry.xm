@@ -1,3 +1,6 @@
+// DKProfileTopEntry.xm — 个人主页顶栏的 DYKiller 齿轮入口：按原生导航容器的左右可见控件摆放并接管命中。
+// 入口镜像原生侧栏入口的圆底与图标几何，主题或透明度变化时重新同步。
+
 #import "DouyinHeaders.h"
 #import "DKProfileSettingsEntry.h"
 

@@ -1,7 +1,4 @@
-//
-//  DKBackupDetailPage.h
-//  恢复明细页，以及备份来源与时间的展示文案。
-//
+// DKBackupDetailPage.h — 恢复明细页的构建入口，以及备份来源与时间的展示文案。
 
 #ifndef DKBackupDetailPage_h
 #define DKBackupDetailPage_h
@@ -20,10 +17,10 @@ extern "C" {
 void DKBackupShowDetail(UIViewController *presenter, DKBackupDocument *document, DKBackupPlan *plan,
                         dispatch_block_t confirm);
 
-/// 来源，如「DYKiller 0.6.0-beta12 · 抖音 40.7.0 · iOS 26.1」；没有来源信息时为「来源未知」。
+/// 来源文案（包含插件版本、抖音版本与系统版本）；没有来源信息时为「来源未知」。
 NSString *DKBackupSourceText(DKBackupDocument *document);
 
-/// 备份时间，如「2026-10-15 10:30」，按本机时区。
+/// 备份时间文案（按本机时区，格式 yyyy-MM-dd HH:mm）。
 NSString *DKBackupTimeText(NSDate *date);
 
 #ifdef __cplusplus

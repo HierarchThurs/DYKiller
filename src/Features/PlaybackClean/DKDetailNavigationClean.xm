@@ -1,4 +1,4 @@
-// 作品详情顶部返回与搜索的三档显隐；保留导航布局和原生评论开合行为。
+// DKDetailNavigationClean.xm — 作品详情顶部返回与搜索的三档显隐，保留导航布局和原生评论开合行为。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

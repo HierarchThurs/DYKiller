@@ -1,3 +1,5 @@
+// DKColorScheme.m — 文字改色方案的模式存值读取、颜色序列生成与渐变图案色实现。
+
 #import "DKColorScheme.h"
 #import "DKColorHex.h"
 #import <math.h>
@@ -19,7 +21,7 @@ NSString *DKColorSchemeStoredColor(NSString *key, BOOL gradient) {
     return DKColorHexNormalizeSchemeAlpha(raw, gradient, NULL) ?: (gradient ? DKColorSchemeDefaultGradient : DKColorSchemeDefaultColor);
 }
 
-// 存值可能是 #AARRGGBB（自带不透明度）或旧版 #RRGGBB（按不透明处理）。
+// 兼容 #AARRGGBB（含不透明度）与 #RRGGBB（按不透明处理）。
 static UIColor *DKColorSchemeColor(NSString *hex) {
     NSString *canonical = DKColorHexNormalizeAlpha(hex) ?: DKColorHexNormalizeAlpha(DKColorSchemeDefaultColor);
     NSString *body = [canonical substringFromIndex:1];
@@ -75,7 +77,7 @@ UIColor *DKColorSchemeRender(NSArray<UIColor *> *colors, CGFloat start, CGFloat 
     if (colors.count < 2 || !isfinite(width) || width <= 0) return UIColor.whiteColor;
     start = isfinite(start) && start > 0 ? start : 0;
     scale = scale > 0 && isfinite(scale) ? scale : 1;
-    // 图案按图片宽度横向平铺，图片要覆盖到渐变终点，文字范围内才不会折回起点。
+    // 图案按图片宽度横向平铺，图片须覆盖到渐变终点，否则文字范围内会折回起点。
     CGFloat imageWidth = ceil((start + width) * scale) / scale;
     NSMutableArray *components = [NSMutableArray array];
     for (UIColor *color in colors) {

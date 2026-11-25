@@ -1,17 +1,4 @@
-//
-//  DKProgressAlwaysVisible.xm
-//  功能：进度条常显 —— 所有视频常态下都显示底部进度条。
-//
-//  实现：
-//   - 进度条常态（播放中、未触碰）的外观由状态机 AWEDProgressStateChangeContainer 套用，
-//     是否透明经 AWEDProgressCoreContainer 转问 AWEDProgressHidePluginContainer；
-//     后者按视频时长判定，较短的视频返回 YES，常态 alpha 写 0，暂停或拖动时才出现。
-//   - 开关打开时该判定返回 NO，短视频与长视频套用同一套常态外观。只改判定、不写视图属性，
-//     shouldHideProgressSlider 等隐藏路径仍按抖音原逻辑。
-//   - 状态机每次取判定时登记到弱引用表；开关切换后对其调用 reapplyCurrentStateAppearance，
-//     按当前状态重新套用外观，当前视频即时生效。
-//   - 设置项登记在本文件 %ctor，布局见 DKSettingsLayout.m「功能增强 › 视频」。
-//
+// DKProgressAlwaysVisible.xm — 进度条常显：让短视频也沿用长视频的常态外观。
 
 #import "DKProgressAlwaysVisible.h"
 #import "DouyinHeaders.h"
@@ -71,6 +58,7 @@ NSString *DKProgressAlwaysVisibleStatus(void) {
 
 %hook AWEDProgressHidePluginContainer
 
+// 常态透明判定即「较短视频不常驻显示进度条」的判定，放行即让短视频沿用长视频外观。
 - (BOOL)shouldTransparentProgressSliderOnStableState {
     if (DKProgressAlwaysVisibleOn()) return NO;
     return %orig;

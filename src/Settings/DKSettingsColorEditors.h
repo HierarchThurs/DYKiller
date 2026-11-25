@@ -1,8 +1,4 @@
-//
-//  DKSettingsColorEditors.h
-//  颜色编辑入口：系统颜色选择器（带不透明度）、单行十六进制输入页、渐变颜色页。仅供 src/Settings 使用。
-//  只有确认后才回调；回调值为规范值（#AARRGGBB 或逗号分隔的 #AARRGGBB 渐变）。
-//
+// DKSettingsColorEditors.h — 颜色编辑入口：系统选色器、十六进制输入页与渐变颜色页。
 
 #import "DKSettings.h"
 

@@ -1,7 +1,4 @@
-//
-//  DKTopBarSettings.xm
-//  功能：顶栏入口 —— 设置项注册：左侧栏入口、滑动展开屏蔽、搜索图标、顶栏透明度。
-//
+// DKTopBarSettings.xm — 顶栏入口相关设置项注册：入口档位、滑动屏蔽、玻璃尺寸与顶栏透明度。
 
 #import "DouyinHeaders.h"
 #import "DKDoubleColumnFeed.h"

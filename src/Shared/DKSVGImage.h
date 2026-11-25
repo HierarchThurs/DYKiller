@@ -1,3 +1,5 @@
+// DKSVGImage.h — 静态 SVG 安全校验与 CoreSVG 位图渲染。
+
 #ifndef DKSVGImage_h
 #define DKSVGImage_h
 

@@ -1,10 +1,4 @@
-//
-//  DKZipWriter.h
-//  DYKiller
-//
-//  调试导出使用的最小 ZIP 写入器。
-//  以不压缩方式写入文件，使用 zlib 计算 CRC32，并支持 ZIP64 条目计数。
-//
+// DKZipWriter.h — 调试导出用最小无压缩 ZIP 写入器（zlib CRC32，支持 ZIP64 条目计数）。
 
 #ifndef DKZipWriter_h
 #define DKZipWriter_h
@@ -18,6 +12,7 @@ typedef void (^DKZipProgressBlock)(CGFloat progress);
 
 @interface DKZipWriter : NSObject
 
+/// 把 files 按 rootDir 的相对路径写入 zipPath（同相对路径只写一次，存储条目 + CRC32）。
 + (BOOL)createZipAtPath:(NSString *)zipPath
                 rootDir:(NSString *)rootDir
                   files:(NSArray<NSString *> *)files

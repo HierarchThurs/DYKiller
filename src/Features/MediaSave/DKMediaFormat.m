@@ -1,3 +1,4 @@
+// DKMediaFormat.m — 按文件头识别格式，并把不受相册支持的编码转换或拒收。
 #import "DKMediaFormat.h"
 #import <AVFoundation/AVFoundation.h>
 #import <ImageIO/ImageIO.h>

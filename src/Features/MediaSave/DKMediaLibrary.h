@@ -1,4 +1,4 @@
-// 相册写入（仅添加权限）、音频分享，以及无音轨视频合成背景音乐。
+// DKMediaLibrary.h — 相册写入（仅添加权限）、音频分享与无音轨视频合成背景音乐。
 #ifndef DKMediaLibrary_h
 #define DKMediaLibrary_h
 

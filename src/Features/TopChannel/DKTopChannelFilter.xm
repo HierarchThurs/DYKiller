@@ -1,13 +1,4 @@
-//
-//  DKTopChannelFilter.xm
-//  功能：顶部频道 —— 扫描首页顶栏频道，按用户勾选移除。
-//
-//  实现：
-//   - Hook AWEFeedChannelManager 的频道重建入口，过滤前把本次全部频道合并进目录。
-//   - 勾选的频道从模型数组与当前 ID 列表中一起去掉；抖音标记为不可删除或主频道的不处理。
-//   - 选中频道被移除时改选主频道；原方法执行后从 currentChannels 补记顶栏实际文案。
-//   - 设置变更在抖音下一次重建频道（重启）时生效。
-//
+// DKTopChannelFilter.xm — 首页顶栏频道过滤：重建频道时移除已勾选频道，保留主频道与不可删频道。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -63,7 +54,7 @@ static BOOL DKModelLocked(id object) {
     return !deletable || DKModelIsMain(object);
 }
 
-// 按本次顶栏顺序重写目录；以前记录过、这次没出现的追加在后面，标记 present=NO。
+// 按本次顶栏顺序重写目录；目录中未出现在本次列表的频道追加在后并标记 present=NO。
 static void DKTopChannelRecord(NSArray *models, NSArray *channelIDs) {
     NSMutableDictionary<NSString *, id> *modelByID = [NSMutableDictionary dictionary];
     for (id model in models) {

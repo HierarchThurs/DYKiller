@@ -1,9 +1,4 @@
-//
-//  DKProgressTime.h
-//  DYKiller
-//
-//  显示视频时长：在进度条旁显示已播时长与总时长。
-//
+// DKProgressTime.h — 进度条旁显示已播与总时长的布局入口与探针接口。
 
 #ifndef DKProgressTime_h
 #define DKProgressTime_h

@@ -1,8 +1,4 @@
-//
-//  DKSettingsColor.m
-//  颜色设置项与网页入口。固定颜色的色板与十六进制入口读写同一个存值：保存后同页所有指向该存值的行一起换 detail。
-//  onChange 在点开编辑页时从项上取出并持有，编辑期间页面重建也不会丢掉刷新。
-//
+// DKSettingsColor.m — 颜色设置项与网页入口的构建。
 
 #import "DKSettingsInternal.h"
 #import "DKSettingsColorEditors.h"

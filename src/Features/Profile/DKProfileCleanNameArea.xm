@@ -1,18 +1,5 @@
-//
-//  DKProfileCleanNameArea.xm
-//  DYKiller
-//
-//  个人主页精简 —— 头像右下角加号、昵称后的切换账号箭头、抖音号下方的胶囊行。
-//
-//  实现：
-//   - 头像加号是头像扩展 avatar_story_publish（AWEProfileAvatarStoryPublishController）。点击由头像分区按位置分派给
-//     可显示的扩展。移除：canShow 返回 NO，加号不显示、不参与点击分派，点该处等同点头像。
-//     隐藏：加号按钮挂全透明 mask，点击照常；两档都让 p_shouldAddHollowMasks 返回 NO，头像上不留加号的镂空。
-//   - 切换账号箭头连同两个多账号未读点：隐藏与移除都挂全透明 mask；移除时昵称行 hitTest 落在其上返回 nil。
-//   - 胶囊行是昵称区组件树里的 AWEProfileHeaderGenericOperationComponent。移除：buildVirtualView: 返回 nil
-//     （抖音无胶囊时也是这样返回），昵称区按原生排布收拢。隐藏：mount 之后给组件容器的 renderedView 挂全透明 mask。
-//   - 设置改动：头像分区 reloadAvatarExtension，已见昵称行与胶囊重挂 mask，胶囊组件 setNeedsUpdate 重新构建。
-//
+// DKProfileCleanNameArea.xm — 个人主页头像加号、切换账号箭头与胶囊行的精简。
+// 加号经 canShow / p_shouldAddHollowMasks 控制，箭头按 mask 与 hitTest 控制，胶囊移除时 buildVirtualView: 返回 nil。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

@@ -1,14 +1,11 @@
-//
-//  DKSettingsItems.xm
-//  设置项工厂与项上的标记（ⓘ 说明、单选类型、值声明、值变化回调与备份标记）。
-//  标准工厂建项时同时声明落盘值；写入后统一调项上的 onChange，恢复写入后也调同一个。
-//  回调先看 isEnable：灰显项由页面 hook 拦住点击，这里再兜底，锁解除后无需重建回调。
-//
+// DKSettingsItems.xm — 设置项工厂与项上的关联标记（ⓘ 文案、单选、落盘值、回调与各类标记）。
 
 #import "DKSettingsInternal.h"
 #import "DKAdjustRange.h"
 #import <math.h>
 #import <objc/runtime.h>
+
+// 各工厂的回调先判 isEnable：灰显项由页面 hook 拦住点击，这里再兜底，锁解除后无需重建回调。
 
 static char kDKInfoKey;
 static char kDKChoiceKey;
@@ -122,7 +119,6 @@ static AWESettingItemModel *DKMakeItem(NSString *key, NSString *title, NSInteger
     return item;
 }
 
-// 当前页列表里显示该项的可见行。
 static UITableViewCell *DKSettingsCellForItem(UIViewController *presenter, AWESettingItemModel *item) {
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:presenter.view];
     while (queue.count) {
@@ -370,7 +366,6 @@ static void DKPresentTextInput(AWESettingItemModel *item, DKSettingsValue *value
 
 static AWESettingItemModel *DKMakeTextInputItem(NSString *key, NSString *title, NSUInteger maxWidth, _DKTextPrompt *prompt) {
     DKSettingsValue *value = [DKSettingsValue stringWithKey:key maxWidth:maxWidth];
-    // cellType 26：可点击、右侧显示 detail 与箭头。
     AWESettingItemModel *item = DKMakeItem(key, title, 26);
     item.detail = DKTextCurrent(value) ?: prompt.emptyDetail;
 
@@ -536,7 +531,6 @@ static AWESettingItemModel *DKMakeBoundedSlider(NSString *key, NSString *title, 
     return item;
 }
 
-// 范围固定的滑条。
 static AWESettingItemModel *DKMakeFixedSlider(NSString *key, NSString *title, NSString *message,
                                               NSInteger minimum, NSInteger maximum, NSInteger defaultValue,
                                               DKSliderDetailBlock detailBlock, void (^onChange)(NSInteger value)) {

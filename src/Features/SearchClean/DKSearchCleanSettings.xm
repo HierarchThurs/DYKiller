@@ -1,4 +1,4 @@
-// 搜索页精简：各区域与输入入口的设置项。
+// DKSearchCleanSettings.xm — 搜索页精简：各区域与输入入口的设置项。
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKUtils.h"

@@ -1,10 +1,4 @@
-//
-//  DKChatInputPendant.h
-//  DYKiller
-//
-//  聊天页小火人挂件：吸附在输入区时（键盘、表情面板、加号面板）水平居中到输入行中线，
-//  趴在输入胶囊上；纵向位置与其它状态保持原生。
-//
+// DKChatInputPendant.h — 聊天页小火人挂件吸附输入区时的水平居中。
 
 #ifndef DKChatInputPendant_h
 #define DKChatInputPendant_h

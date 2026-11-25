@@ -1,10 +1,4 @@
-//
-//  DKZipWriter.m
-//  DYKiller
-//
-//  调试导出使用的最小 ZIP 写入器。
-//  写入存储条目，并使用 zlib 计算 CRC32。
-//
+// DKZipWriter.m — 无压缩存储模式 ZIP 写入实现（zlib CRC32，支持 ZIP64 条目计数）。
 
 #import "DKZipWriter.h"
 #import <CoreFoundation/CoreFoundation.h>

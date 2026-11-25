@@ -1,4 +1,4 @@
-// 分享评论选人状态与发送按钮布局的同步接口。
+// DKShareSelectionHooks.h — 分享评论选人状态与发送按钮布局的同步接口。
 #ifndef DKShareSelectionHooks_h
 #define DKShareSelectionHooks_h
 

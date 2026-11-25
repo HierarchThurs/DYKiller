@@ -1,9 +1,4 @@
-//
-//  DKSettingsLayout.m
-//  新增设置项：功能里 DKSettingsRegister 登记后，在下面对应分区加一行 DKRow；有前置开关再补进前置关系表
-//  （DKSettingsLayoutRequires 为全部生效、DKSettingsLayoutRequiresAny 为任一生效）。
-//  图标名取自抖音 IconSvgBundle.bundle（40.7.0 已核对存在）。
-//
+// DKSettingsLayout.m — 设置页布局与联动关系表；图标名取自抖音 IconSvgBundle。
 
 #import "DKSettingsLayout.h"
 #import "DKKeys.h"
@@ -85,7 +80,6 @@ static DKSettingsPage *DKNotedPage(NSString *title, NSString *icon, NSString *id
     return [[DKSettingsPage alloc] initWithTitle:title icon:icon identifier:identifier note:note sections:sections];
 }
 
-// 与 README「免责声明」一致。
 static NSString *const kDKDisclaimer =
     @"免责声明\n"
     @"本项目仅供学习、研究与测试使用，严禁用于任何商业用途或违法活动。使用者应自行遵守所在地法律法规及相关平台规则，"
@@ -570,7 +564,6 @@ NSArray<DKSettingsSection *> *DKSettingsLayoutMain(void) {
     return main;
 }
 
-// 布局表里的每一行设置：键、所在子页标题、图标，按页面从上到下。
 @interface DKSettingsLayoutEntry : NSObject
 @property (nonatomic, copy) NSString *key;
 @property (nonatomic, copy) NSString *pageTitle;

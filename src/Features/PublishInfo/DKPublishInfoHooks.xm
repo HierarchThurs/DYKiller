@@ -1,22 +1,6 @@
-//
-//  DKPublishInfoHooks.xm
-//  DYKiller
-//
-//  播放页文案下方一行：具体发布时间与发布地区。
-//
-//  实现：
-//   - 借用左侧栈的原生时间元素 AWEPlayInteractionTimestampElement。开启任一项时强制激活它，作为文案下方
-//     独立一行参与原生排布与收拢；插件实际写入当前行时，透明度不跟随文案组，缩放仍随原文案组。
-//   - 原生只在少数页面激活这一行（shouldActiveWithData:context: 按页面判定）；换作品时先 setModel:，
-//     再由 layoutElementView 重写文字。接管点就是 layoutElementView：能写出本功能的一行时不调原生实现，
-//     原生与本功能不会在每轮布局里交替写入；没有本功能内容时保留原生文字与透明度路径。
-//   - 换作品时用原生激活判定记下原生是否本来显示这一行；原生显示的页面，未开启的一项保留原生内容
-//     （原生日期、原生属地），原生不显示且本功能无内容时收起这一行。
-//   - 一行为「时间  地区」，地区不带前缀。原生把标签宽度钉成行宽；文字更长时加大该约束常量向右延伸，
-//     右界为交互层里与这一行垂直重叠的其他元素栈可见行（右侧互动区等），没有时为交互层右缘；
-//     仍放不下的部分按原生截断。左侧栈排布后按最终几何重算。
-//   - 时间与地区各自着色；随机与旋转彩虹的配色按作品生成一次。国外地名查到后只刷新该地名 ID 的元素。
-//
+// DKPublishInfoHooks.xm — 播放页文案下方的发布时间与地区。
+// 借用 AWEPlayInteractionTimestampElement 在 layoutElementView 接管写入，保留原生激活判定与样式 / 宽度约束以便复位；
+// 超宽时在不遮挡同层元素栈的前提下向右延展。
 
 #import "DKPublishInfo.h"
 #import "DKProfilePublishInfo.h"
@@ -90,7 +74,6 @@ static NSString *DKModelString(AWEAwemeModel *model, SEL selector) {
     return [value isKindOfClass:NSString.class] ? value : nil;
 }
 
-// 作品创建时间（秒）；毫秒值按量级换算，缺失或非法返回 0。
 static double DKCreateSeconds(AWEAwemeModel *model) {
     id value = DKModelValue(model, @selector(createTime));
     double seconds = [value respondsToSelector:@selector(doubleValue)] ? [value doubleValue] : 0;
@@ -165,7 +148,6 @@ static void DKAppendPart(NSMutableAttributedString *line, NSString *text, NSArra
 
 static void DKPublishInfoRefreshGeoname(NSString *geonameId);
 
-// 本功能要写的一行；两项都没有本功能的内容时返回 nil，保持原生。
 static NSAttributedString *DKPublishLine(AWEPlayInteractionTimestampElement *element, DKPublishInfoState *state, UILabel *label) {
     AWEAwemeModel *model = state.model;
     double seconds = DKCreateSeconds(model);
@@ -211,8 +193,7 @@ static NSLayoutConstraint *DKPublishWidthConstraint(UILabel *label) {
     return nil;
 }
 
-// 标签可用的宽度（行坐标，从标签左缘起）：右界是交互层里其他元素栈中与标签垂直重叠、位于标签右侧的
-// 可见行的左缘，没有时为交互层右缘；两者都再让出与左侧栈左边距相同的间距。取不到几何时返回 0。
+// 可用宽度（行坐标）：右界取交互层右缘或右侧垂直重叠可见元素行的左缘，并扣减左侧栈左边距。
 static CGFloat DKPublishAvailableWidth(UILabel *label) {
     static Class stackClass;
     static dispatch_once_t once;
@@ -242,7 +223,6 @@ static CGFloat DKPublishAvailableWidth(UILabel *label) {
     return MAX(0, end.x - CGRectGetMinX(label.frame));
 }
 
-// 文字比原生宽度长时，在不碰到其他元素的范围内向右加宽；仍放不下的部分按原生截断。
 static void DKPublishFitWidth(UILabel *label, DKPublishInfoState *state) {
     NSLayoutConstraint *constraint = state.widthConstraint;
     if (!constraint.active || constraint.firstItem != label) {
@@ -284,7 +264,6 @@ static DKPublishInfoState *DKPublishSync(AWEPlayInteractionTimestampElement *ele
     return state;
 }
 
-// 写入本功能的一行；写不出时返回 NO，并把标签样式还给原生。
 static BOOL DKPublishApply(AWEPlayInteractionTimestampElement *element, DKPublishInfoState *state) {
     UILabel *label = element.timestampLabel;
     if (![label isKindOfClass:UILabel.class]) return NO;
@@ -307,7 +286,6 @@ static BOOL DKPublishApply(AWEPlayInteractionTimestampElement *element, DKPublis
 
 void DKPublishInfoApplyStack(UIView *stack) {
     if (!DKPublishInfoWanted()) return;
-    // 左栈或同层其他栈排布后，按最终几何重算已接管行的宽度。
     for (AWEPlayInteractionTimestampElement *element in gDKPublishElements.allObjects) {
         DKPublishInfoState *state = DKPublishState(element);
         UILabel *label = element.timestampLabel;

@@ -1,9 +1,4 @@
-//
-//  DKPublishRegion.h
-//  发布地区：作品的城市代码（JSON city）与国家地区码（region）→ 显示地名。只用 Foundation。
-//  国内按内置区划表显示到地级；国外用城市代码作 GeoNames 地名 ID 查询，未查到时显示国家名，
-//  都没有时退到抖音原生属地文字（ip_attribution）。不读作者自选的作品地点。
-//
+// DKPublishRegion.h — 发布地区解析（仅 Foundation）：国内按区划表到地级，国外经 GeoNames 查城市 ID。
 
 #ifndef DKPublishRegion_h
 #define DKPublishRegion_h

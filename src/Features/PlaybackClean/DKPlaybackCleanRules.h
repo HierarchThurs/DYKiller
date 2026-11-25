@@ -1,9 +1,4 @@
-//
-//  DKPlaybackCleanRules.h
-//  DYKiller
-//
-//  播放页精简的元素识别：元素栈的行、昵称右侧标签与标签元素子视图 → 设置键。只做判定，不改任何视图。
-//
+// DKPlaybackCleanRules.h — 播放页精简的元素识别（只读判定，不改视图）：元素行、昵称右侧标签与标签子视图 → 设置键。
 
 #ifndef DKPlaybackCleanRules_h
 #define DKPlaybackCleanRules_h

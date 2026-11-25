@@ -1,18 +1,4 @@
-//
-//  DKPlaybackClean.xm
-//  DYKiller
-//
-//  播放页精简：显示 / 隐藏 / 移除。
-//  昵称上方标签与底部相关栏目由动态目录管理，统一档位覆盖未知类型，独立选择保持不变。
-//
-//  实现：
-//   - 隐藏：对目标挂透明 mask（DKAdjustFade 系数 0），不改 alpha / hidden，命中与位置不变。整行项淡出行的直接子视图，
-//     与「昵称文案」挂在行上的透明度 mask 叠乘。
-//   - 移除（整行）：行显隐交给 DKElementRowHiding，行隐藏后由抖音的 UIStackView 原生收拢。
-//   - 移除（子视图）：标签元素的三个子视图在各自 -setHidden: 汇聚点写入「抖音请求值 || 移除」；昵称右侧标签在标签管理器
-//     更新后写隐藏，横向标签栈原生收窄。标签行只剩被移除的内容时整行一并移除。
-//   - 全屏观看：入口不在元素栈里。移除时让控制器不显示入口（不再为入口上移视频），并在入口 -setHidden: 处保持隐藏。
-//
+// DKPlaybackClean.xm — 播放页元素的显示 / 隐藏 / 移除。
 
 #import "DKPlaybackClean.h"
 #import "DKPlaybackCleanRules.h"
@@ -49,7 +35,7 @@ static DKDisplayMode DKCleanRowMode(UIView *row) {
 
 #pragma mark - 整行淡出
 
-// 行不再隐藏时（如锚点换成了其他类型、档位改回），已挂的淡出一并摘掉。
+// 行不再隐藏时（如锚点切换类型或恢复显示），摘除已挂淡出。
 static void DKCleanFadeRowContent(UIView *row, DKDisplayMode mode) {
     BOOL hide = mode == DKDisplayModeHide;
     BOOL faded = objc_getAssociatedObject(row, &kDKCleanRowFadedKey) != nil;
@@ -158,6 +144,8 @@ BOOL DKPlaybackCleanRowRemoved(UIView *row) {
     return DKCleanIsTagsElement(element) && DKCleanTagsRowRemoved(row, element);
 }
 
+// 隐藏挂透明 mask 保留点击命中；整行移除交 DKElementRowHiding 由 UIStackView 原生收拢；
+// 标签子视图、昵称右侧标签与全屏观看入口在各自原生写入点按「宿主值 || 移除」同步并可复位。
 void DKPlaybackCleanApplyStack(AWEElementStackView *stack) {
     if (!stack || !DKPlayInteractionControllerForView(stack)) return;
     if (!gDKCleanStacks) gDKCleanStacks = [NSHashTable weakObjectsHashTable];
@@ -191,7 +179,6 @@ void DKPlaybackCleanRefresh(void) {
 
 static NSString *const kDKCleanKeyPrefix = @"DYKillerPlayback";
 
-// 诊断里用键的短名：去掉公共前缀与 Mode 后缀，如 DYKillerPlaybackDanmakuMode → Danmaku。
 static NSString *DKCleanShortName(NSString *key) {
     NSString *name = [key hasPrefix:kDKCleanKeyPrefix] ? [key substringFromIndex:kDKCleanKeyPrefix.length] : key;
     return [name hasSuffix:@"Mode"] ? [name substringToIndex:name.length - 4] : name;

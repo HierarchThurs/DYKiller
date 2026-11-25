@@ -1,9 +1,4 @@
-//
-//  DKTabBarIcons.h
-//  DYKiller
-//
-//  底栏图标的 UIKit 出图：按抖音 tabID 取图标，模板图与烤色图都按尺寸缓存。
-//
+// DKTabBarIcons.h — 底栏图标出图：按抖音 tabID 取图，模板图与烤色图按尺寸缓存。
 
 #ifndef DKTabBarIcons_h
 #define DKTabBarIcons_h

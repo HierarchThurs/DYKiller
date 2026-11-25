@@ -1,10 +1,5 @@
-//
-//  DKAudioRuntime.m
-//  DYKiller
-//
-//  只读采集当前媒体候选、受控 ivar 图和玻璃底栏几何。
-//  不读取正文、URL、账号字段，不调用任意私有 getter。
-//
+// DKAudioRuntime.m — 只读采集媒体候选、受控 ivar 图与玻璃底栏几何，不读正文、URL 与账号字段。
+
 
 #import "DKAudioRuntime.h"
 #import "DKAudioProbe.h"

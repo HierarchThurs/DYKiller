@@ -1,4 +1,4 @@
-// 内容过滤开关、特殊卡类别与精确整数阈值输入。
+// DKContentFilterSettings.xm — 内容过滤开关、特殊卡类别与精确整数阈值输入。
 #import "DKContentFilter.h"
 #import "DKKeys.h"
 #import "DKSettings.h"

@@ -1,3 +1,5 @@
+// DKInteractionIconSettingsCell.xm — 互动图标设置行的预览绘制。
+
 #import "DKInteractionIconDraw.h"
 #import "DouyinHeaders.h"
 

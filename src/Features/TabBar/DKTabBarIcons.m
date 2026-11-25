@@ -1,7 +1,4 @@
-//
-//  DKTabBarIcons.m
-//  DYKiller
-//
+// DKTabBarIcons.m — 底栏图标按 tabID 出图与缓存。
 
 #import "DKTabBarIcons.h"
 #import "DKTabBarIconDraw.h"

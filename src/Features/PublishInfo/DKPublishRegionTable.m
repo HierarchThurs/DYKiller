@@ -1,3 +1,4 @@
+// DKPublishRegionTable.m — 行政区划代码到显示用简称的映射表。
 #import "DKPublishRegion.h"
 
 // 行政区划代码 → 显示用简称：省级取前 2 位、地级取前 4 位，省直辖县级按完整 6 位。

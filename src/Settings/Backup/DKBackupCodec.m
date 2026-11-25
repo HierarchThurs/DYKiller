@@ -1,6 +1,4 @@
-//
-//  DKBackupCodec.m
-//
+// DKBackupCodec.m — 备份文档的编码、解析与文件读写实现。
 
 #import "DKBackupCodec.h"
 #import <CommonCrypto/CommonDigest.h>
@@ -14,7 +12,6 @@ const unsigned long long DKBackupMaxFileBytes = 16ULL * 1024 * 1024;
 static NSString *const kDKFormat = @"DYKiller.settings-backup";
 static const NSInteger kDKFormatVersion = 1;
 
-// 结构上限：嵌套深度、各节条数、键长与来源字段长度。
 static const NSUInteger kDKMaxDepth = 32;
 static const NSUInteger kDKMaxSettings = 2048;
 static const NSUInteger kDKMaxSets = 256;
@@ -141,7 +138,6 @@ NSData *DKBackupEncode(NSArray<DKBackupEntry *> *entries, id<DKSettingsStore> st
 
 #pragma mark - 解码
 
-// 解析前先线性扫一遍括号嵌套深度。
 static BOOL DKDepthWithinLimit(NSData *data) {
     const uint8_t *bytes = data.bytes;
     NSUInteger depth = 0;

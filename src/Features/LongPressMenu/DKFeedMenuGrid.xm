@@ -1,18 +1,6 @@
-//
-//  DKFeedMenuGrid.xm
-//  长按菜单：作品长按菜单的宫格排列 —— 按设置把单按钮排成每行 2–4 个，带控件的整行项集中放在最下方。
-//
-//  实现：
-//   - 分区：每行 2–4 个时，普通分组（groupType 0）的菜单项按原顺序拆成两组：单按钮全部聚到第一个普通分组的位置
-//     （宫格区），整行项合成一组放在最后（长按钮区）；其它类型的分组位置不变。分区在 dataArray 取值时做，
-//     取值钩子等所有 %ctor 跑完再装，套在插件保存项的插入之外，保存项也进宫格区。
-//   - 整行项：带整行控件（倍速分段）、右侧附件里有开关或按钮、或没有点击动作的项，用原生行显示。
-//   - 宫格区只改表格呈现：行数、行高、cell、即将显示与点击都按格子行处理。
-//     每行 2 个：两个原生行 cell 半宽并排（图标在左、文字在右），右侧附件不显示；
-//     每行 3–4 个：抖音现代长按面板的格子 cell（图标在上、文字在下）。
-//   - 格子点击走面板的 executeActionForViewModel:，与原生行点击同一入口；卡片底由面板按行位置画。
-//   - 设置在下一次打开菜单时生效。
-//
+// DKFeedMenuGrid.xm — 作品长按菜单的宫格排列：单按钮排成每行 2–4 个，带控件的整行项集中放在最下方。
+// 分区在 dataArray 取值时做：普通分组（groupType 0）拆成宫格区与长按钮区；取值钩子等所有 %ctor 跑完再装，套在插件保存项的插入钩子外面。
+// 每行 2 个用半宽原生行 cell，3–4 个用现代格子 cell，整行项保留原生行；设置在下一次打开菜单时生效。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -412,7 +400,7 @@ static void DKFeedInstallZoneHooks(void) {
 
 %ctor {
     %init;
-    // 插件保存项在 dataArray 取值时插入（DKFeedLongPressSave.xm 的 %ctor 安装）；
+    // 插件保存项在自己的 %ctor 里往 dataArray 取值时插入；
     // 分区钩子等所有 %ctor 跑完再装，套在它外面，看到的是已插入保存项的数据。
     dispatch_async(dispatch_get_main_queue(), ^{ DKFeedInstallZoneHooks(); });
 }

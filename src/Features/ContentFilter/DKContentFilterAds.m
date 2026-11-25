@@ -1,4 +1,4 @@
-// 广告判据只读取明确标志与具名载荷。
+// DKContentFilterAds.m — 广告判据只读取明确标志与具名载荷。
 #import "DKContentFilter.h"
 
 static BOOL DKFilterAdFlag(id value) {

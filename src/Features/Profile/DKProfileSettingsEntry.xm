@@ -1,22 +1,4 @@
-//
-//  DKProfileSettingsEntry.xm
-//  DYKiller
-//
-//  个人主页功能区（观看历史、稍后再看 … 全部功能）末尾的 DYKiller 设置入口，只作用于自己的主页。
-//
-//  实现：
-//   - 功能区数据源 AWEProfileEAVajraDataSource 按服务端顺序生成卡片列表，「全部功能」（cardType 120）追加在末尾，
-//     再按列表建卡片控制器与卡片视图；视图持有者 AWEProfileEAVajraViewHolder 拿到列表后按标题算宽度与间距，
-//     cell 里的卡片视图按下标向数据源取。
-//   - 入口只追加在视图持有者的列表末尾，排布由抖音按五张卡片重算。数据源的列表、卡片控制器与视图都不含入口，
-//     抖音的曝光、点击上报与长按编辑不经过它：入口的 cell 用原生复用标识与原生卡片视图（cardViewWithCardModel:）自建，
-//     willDisplay 不交给抖音，点击直接打开 DYKiller 设置；可见下标、曝光、加载与点击回调都跳过入口的下标。
-//   - 功能区最多五张：数据源生成列表时，若加上入口会超过五张，从「全部功能」之前的最后一个入口开始去掉，
-//     被去掉的卡片不再生成控制器与视图，其余卡片在两份列表里的下标保持一致。
-//   - 图标取个人主页 SVG 图标集里的齿轮（ic_gearsimplify_outlined_20），模板渲染，按标题文字色着色；
-//     卡片视图按主题重新取图标时改挂齿轮。
-//   - 设置改动：对已见的功能区以当前用户模型调用数据源的 refreshUserModel:，走抖音自己的重建与重排。
-//
+// DKProfileSettingsEntry.xm — 个人主页功能区的 DYKiller 设置入口（仅自己主页）。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -90,7 +72,8 @@ static AWEProfileExtensionAreaCardModel *DKEntryMakeModel(void) {
     return model;
 }
 
-// 数据源列表给入口留一位：总数（含「全部功能」与入口）不超过五张，多出的从「全部功能」之前的最后一个入口去掉。
+// 数据源列表给入口留一位：总数（含「全部功能」与入口）不超过五张。
+// 多出的从「全部功能」之前的最后一个入口去掉。
 static NSArray *DKEntryTrimSourceCards(NSArray *cards) {
     NSMutableArray *kept = [cards mutableCopy];
     NSMutableArray<NSString *> *dropped = [NSMutableArray array];

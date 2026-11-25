@@ -1,4 +1,4 @@
-// 一次保存：逐项下载、校验、转换、写入相册，结束后给出结果提示与震动反馈。同一时间只运行一个任务。
+// DKMediaSaveTask.h — 一次保存的入口：逐项下载、校验、转换、写入相册并给出结果，同一时间只运行一个任务。
 #ifndef DKMediaSaveTask_h
 #define DKMediaSaveTask_h
 

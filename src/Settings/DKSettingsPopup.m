@@ -1,8 +1,4 @@
-//
-//  DKSettingsPopup.m
-//  设置页弹层：说明气泡与作者信息卡片。两者共用一层铺满窗口的承载视图，
-//  它接住弹层以外的触摸并收起弹层，这一下不再传给下面的控件；同一时刻只有一个弹层。
-//
+// DKSettingsPopup.m — 设置页弹层：ⓘ 说明气泡与作者信息卡片。
 
 #import "DKSettingsInternal.h"
 
@@ -285,7 +281,6 @@ static UIImageView *DKSymbol(NSString *name, NSString *fallback, CGFloat size, U
     UILabel *name = DKLabel(kDKAuthorName, [UIFont systemFontOfSize:19.0 weight:UIFontWeightSemibold], text);
     UILabel *role = DKLabel(kDKAuthorRole, [UIFont systemFontOfSize:13.0], sub);
 
-    // 仓库行与 Telegram 行。
     DKSettingsPressRow *repo = [self dk_linkRowWithSymbol:@"chevron.left.forwardslash.chevron.right" fallback:@"link"
                                                     title:kDKAuthorHandle subtitle:kDKRepoTitle url:kDKRepoURL];
     DKSettingsPressRow *telegram = [self dk_linkRowWithSymbol:@"paperplane" fallback:@"link"

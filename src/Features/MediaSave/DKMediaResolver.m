@@ -1,3 +1,4 @@
+// DKMediaResolver.m — 把抖音的作品、评论与表情模型摊平成选址用的字典。
 #import "DKMediaResolver.h"
 
 id DKMediaValue(id object, NSString *key) {

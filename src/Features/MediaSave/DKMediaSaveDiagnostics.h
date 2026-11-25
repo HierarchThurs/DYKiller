@@ -1,4 +1,4 @@
-// 媒体保存诊断：各入口的安装与命中计数，以及最近几次保存的明细。
+// DKMediaSaveDiagnostics.h — 媒体保存诊断：各入口的安装与命中计数，以及最近几次保存的明细。
 #ifndef DKMediaSaveDiagnostics_h
 #define DKMediaSaveDiagnostics_h
 

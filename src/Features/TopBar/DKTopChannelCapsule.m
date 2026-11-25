@@ -1,10 +1,4 @@
-//
-//  DKTopChannelCapsule.m
-//  DYKiller
-//
-//  选中块的位置统一由「锚点」决定：频道内容坐标里的一个 x，选中块宽度按锚点两侧频道的宽度插值。
-//  平时锚点取原生选中线的中心，按压时取被按频道的中心，拖选时取手指位置。
-//
+// DKTopChannelCapsule.m — 频道胶囊与选中块的布局、材质、跟随动画与长按拖选手势。
 
 #import "DKTopChannelCapsule.h"
 
@@ -16,11 +10,11 @@
 #import <math.h>
 #import <objc/runtime.h>
 
-// 须短于原生长按的 0.4 s：拖选先开始，原生排序面板由 Hook 拦下。
+// 须短于原生长按阈值（0.4s），让拖选优先触发。
 static const NSTimeInterval kDKDragPressDuration = 0.3;
 static const CGFloat kDKDragEdgeZone = 40.0;
 static const CGFloat kDKPillMinVisibleWidth = 12.0;
-// 选中块比胶囊暗：底栏透镜在玻璃上挖空、露出背后原始画面，这两档黑色染色在深色页与浅色页最接近其观感。
+// 选中块深色染色系数（按页面明暗区分）。
 static const CGFloat kDKPillTintOnDark = 0.5;
 static const CGFloat kDKPillTintOnLight = 0.1;
 static const CGFloat kDKArrowIconSize = 13.0;
@@ -81,6 +75,8 @@ UIVisualEffectView *DKTopBarGlassMakeView(UIView *touchSource) {
     return glass;
 }
 
+// 选中块位置统一由锚点决定：频道内容坐标里的一个 x，宽度按锚点两侧频道宽度插值。
+// 平时锚点取原生选中线中心，按压时取被按频道中心，拖选时取手指位置。
 @interface DKTopChannelCapsule () <UIGestureRecognizerDelegate>
 @end
 

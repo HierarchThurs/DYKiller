@@ -1,13 +1,4 @@
-//
-//  DKTopBarAlpha.xm
-//  功能：顶栏入口 —— 首页顶栏透明度，一处作用于左侧栏入口、全部频道与搜索图标。
-//
-//  实现：
-//   - 三类元素同在 AWEFeedTopBarContainer 内，在容器上挂半透明 mask 整体淡出。
-//   - 不写 alpha：槽位的 hitTest 在内容近乎透明时返回 nil；抖音打开评论区时对容器写 hidden，与 mask 互不干扰。
-//     0% 时仍可点击。
-//   - 评论区打开时右上角的搜索图标副本不在容器内，由 DKTopBarEntrance.xm 按 DKTopBarAlphaFactor 处理。
-//
+// DKTopBarAlpha.xm — 首页顶栏整体透明度：用半透明 mask 淡出，不改 alpha 以保留 0% 时的点击命中。
 
 #import "DKTopBarAlpha.h"
 #import "DouyinHeaders.h"

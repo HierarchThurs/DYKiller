@@ -1,11 +1,4 @@
-//
-//  DKFeedCardFit.h
-//  DYKiller
-//
-//  视频全屏下的非视频条目（特殊卡、音乐卡、长文章）：内容按视频表撑高前的高度排版，背景铺满。
-//
-//  特殊卡收短内容容器，音乐卡收短 Lynx 容器；背景条挂在仍为满高的宿主中。
-//
+// DKFeedCardFit.h — 视频全屏下的非视频条目（特殊卡、音乐卡、文章）：内容按表原高收短，背景延伸至满高。
 #ifndef DKFeedCardFit_h
 #define DKFeedCardFit_h
 

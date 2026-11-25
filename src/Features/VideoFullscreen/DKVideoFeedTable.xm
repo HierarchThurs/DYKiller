@@ -1,6 +1,4 @@
-// 视频表撑高与 HUD 钉位：首页和详情页共用几何判据。
-// 原生控制器布局前后分别同步子表，写入入口处理宿主主动改高。
-// HUD 写入时取已保存的表原高；尚未入树的 HUD 在布局后同步。
+// DKVideoFeedTable.xm — 视频表撑高与 HUD 钉位，首页和详情页共用几何判据。
 
 #import "DKVideoFeedTable.h"
 #import "DKVideoFullscreen.h"
@@ -8,27 +6,21 @@
 #import <objc/runtime.h>
 #import <math.h>
 
-// 覆盖 @3x 像素对齐带来的亚像素漂移。
 static const CGFloat kDKFeedTolerance = 0.5;
-// 表高至少要到容器的这个比例才认作「已排好、只差一个底栏」，排除布局早期的半成品尺寸。
+// 表高需达到容器高度一半以上，排除布局早期半成品尺寸。
 static const CGFloat kDKFeedMinHeightRatio = 0.5;
-// 从 HUD 往上找视频表的最大层数（图文内容多两层容器，取 8 有余量）。
 static const NSUInteger kDKFeedAncestorLimit = 8;
 
-// 撑高前的表高。挂在表上，既是还原依据，也是 HUD 的钉位目标。
+// 撑高前的表高，供还原与 HUD 钉位共用。
 static char kDKFeedOriginalHeightKey;
 static char kDKPadFeedBottomReserveKey;
-// 所有撑高过的表（弱引用），供关闭开关时立即还原。多页并存时可能不止一张。
 static NSHashTable<UITableView *> *gStretchedTables = nil;
 
 #pragma mark - 命中统计
 
-// HUD 写入时拦截与布局后同步分别计数。
 static NSUInteger gHitSetFrame = 0;
 static NSUInteger gHitFallback = 0;
-// 表写入与控制器布局分别计数。
 static NSUInteger gHitTableSetFrame = 0;
-// 控制器布局完成后补正已进入视图树的子表，并分别统计首页与详情入口。
 static NSUInteger gHitTableLayout = 0;
 struct DKFeedTableLayoutStats {
     NSUInteger runs;
@@ -90,7 +82,6 @@ NSNumber *DKVideoFeedTableOriginalHeight(UIView *table) {
     return original;
 }
 
-// 该视图所在视频表撑高前的高度，也就是 HUD 的钉位目标；不在撑高作用域内返回 0。
 static CGFloat DKFeedOriginalHeight(UIView *view) {
     if (!DKVideoFullscreenOn()) return 0.0;
     return DKVideoFeedTableOriginalHeight(DKFeedTableForView(view)).doubleValue;
@@ -98,11 +89,10 @@ static CGFloat DKFeedOriginalHeight(UIView *view) {
 
 #pragma mark - 撑高视频表
 
-// 共享撑高规则同时供表写入与控制器布局入口调用。首页表自己实现 setFrame:，
-// 详情表继承基类的写入入口；已达到目标高度的写入直接放行。
+// 共享撑高规则，已达目标高度直接放行。
 static CGRect DKFeedTableAdjustFrameToHeight(UITableView *table, CGRect frame, CGFloat target) {
     if (!DKVideoFullscreenOn()) {
-        // 关闭后一律放行，抖音写什么就是什么；标记清掉以免 HUD 继续被钉。
+        // 关闭后清标记放行，避免 HUD 继续被钉。
         objc_setAssociatedObject(table, &kDKFeedOriginalHeightKey, nil,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         objc_setAssociatedObject(table, &kDKPadFeedBottomReserveKey, nil,
@@ -111,8 +101,7 @@ static CGRect DKFeedTableAdjustFrameToHeight(UITableView *table, CGRect frame, C
     }
 
     CGFloat current = CGRectGetHeight(frame);
-    // 容器不比来意的高度更高 → 这张表没被底栏压缩过（搜索页、好友聊天页就是这种），不在作用域内；
-    // 高度不到容器一半 → 布局早期的半成品，记下它会把 HUD 钉到错误的位置。
+    // 排除未被底栏压缩的表及布局早期半成品尺寸。
     if (!isfinite(target) || !isfinite(current)
         || target <= 0.0
         || current >= target - kDKFeedTolerance
@@ -124,7 +113,7 @@ static CGRect DKFeedTableAdjustFrameToHeight(UITableView *table, CGRect frame, C
         objc_setAssociatedObject(table, &kDKFeedOriginalHeightKey, @(current),
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [gStretchedTables addObject:table];
-        // iPad 保存底部预留，HUD 和关闭恢复按当前容器高度求原生高度。
+        // iPad 记录底部预留量，旋转时按当前容器高度重算原生高度。
         if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
             objc_setAssociatedObject(table, &kDKPadFeedBottomReserveKey, @(target - current),
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -139,8 +128,7 @@ CGRect DKVideoFeedTableAdjustFrame(UITableView *table, CGRect frame) {
         CGRectGetHeight(table.superview.bounds));
 }
 
-// 详情表在建行前可能尚未挂入父视图，此时取已加载控制器根视图的高度。
-// 首次写表尺寸之前记录真实原高，供首个 Cell 的 HUD 钉位使用。
+// 详情表建行前可能尚未入树，回退取控制器根视图高度并记录原高。
 BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableView *table) {
     if (!DKVideoFullscreenOn() || !NSThread.isMainThread || !table) return NO;
     Class tableClass = DKVideoFeedTableClass();
@@ -159,8 +147,7 @@ BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableV
     return YES;
 }
 
-// 在写入时就改成满高：抖音把表高改回原值（如关闭评论区）的那一刻即被顶回去，
-// 不必等下一次布局。事后在 layoutSubviews 里改会留下「切一下才恢复」的空窗。
+// 写入阶段即刻维持满高，避免宿主重置表高（如关闭评论区）后出现布局空窗。
 %hook AWEFeedDataSafeTableView
 
 - (void)setFrame:(CGRect)frame {
@@ -189,8 +176,7 @@ BOOL DKVideoFeedTablePrepareForController(UIViewController *controller, UITableV
 
 %end
 
-// Auto Layout 应用后、原生控制器布局前统一表高，使尺寸适配器按同一高度计算行高与滚动锚点。
-// 原生布局结束后沿用同一规则补正子表；两阶段分别计数。
+// 原生布局前后各同步一次表高，使行高与滚动锚点按满高计算。
 static void DKSyncFeedTableLayout(UITableView *table, DKFeedTableLayoutStats *stats) {
     stats->runs++;
     if (!table) return;
@@ -235,11 +221,7 @@ static BOOL DKFeedHUDPinsBothDirections(UIView *view) {
     return [owner respondsToSelector:@selector(isCommentVCShowing)] && ![owner isCommentVCShowing];
 }
 
-// 由 DKVideoGeometry.xm 的总入口调用，调用方已确认写入方是 AWEPlayInteractionViewController。
-// HUD 根视图是裸 UIView、没有类可挂，只能这样拦。返回 CGRectNull 表示放行。
-//
-// 不在已撑高的表内就在这里放行——那种页面的 HUD 本来就该跟着页面走；误钉成 Cell 满高会让
-// 好友聊天页的文案/昵称/点赞栏整体下移一个底栏高。
+// 由 DKVideoGeometry.xm 总入口分派（HUD 根视图为裸 UIView）；仅钉位已撑高视频表内的 HUD，其余放行。
 CGRect DKFeedHUDAdjustFrame(UIView *view, CGRect frame) {
     if (!DKVideoFullscreenOn()) return CGRectNull;
 
@@ -249,7 +231,7 @@ CGRect DKFeedHUDAdjustFrame(UIView *view, CGRect frame) {
     NSNumber *original = DKVideoFeedTableOriginalHeight(table);
     if (!original) return CGRectNull;
 
-    // iPad 按当前基线处理旋转的增高与缩短；其他情况保留原生缩小态。
+    // iPad 双向对齐基线以适配旋转，其余保留原生缩小态。
     CGFloat pinned = original.doubleValue;
     if (DKFeedHUDPinsBothDirections(view)) {
         if (fabs(CGRectGetMinY(frame)) <= kDKFeedTolerance
@@ -262,13 +244,12 @@ CGRect DKFeedHUDAdjustFrame(UIView *view, CGRect frame) {
     return frame;
 }
 
-// HUD 已进入层级后按表的原高同步尺寸；顶部黑遮罩由页面修饰模块维护。
+// HUD 入树后按表原高同步尺寸。
 %hook AWEPlayInteractionViewController
 
 - (void)viewDidLayoutSubviews {
     %orig;
 
-    // 已经在 HUD 控制器内部，不必再判类型。
     UIView *view = self.viewIfLoaded;
     if (!view) return;
 
@@ -292,7 +273,6 @@ CGRect DKFeedHUDAdjustFrame(UIView *view, CGRect frame) {
 
 #pragma mark - 还原
 
-// 关闭开关时立刻把表高还回去，不必等抖音下一次写 frame。
 static void DKVideoFeedTableRestore(void) {
     for (UITableView *table in gStretchedTables.allObjects) {
         NSNumber *original = DKVideoFeedTableOriginalHeight(table);

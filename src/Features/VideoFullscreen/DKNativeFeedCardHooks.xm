@@ -1,4 +1,4 @@
-// 原生特殊卡面板的安全视口、背景延伸与共用 Cell 的换卡清理。
+// DKNativeFeedCardHooks.xm — 原生特殊卡面板的安全视口、背景延伸与共用 Cell 的换卡清理。
 #import "DKFeedCardFit.h"
 #import "DKVideoFullscreen.h"
 #import <objc/runtime.h>

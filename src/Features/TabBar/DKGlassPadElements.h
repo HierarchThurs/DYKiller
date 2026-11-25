@@ -1,8 +1,4 @@
-//
-//  DKGlassPadElements.h
-//  iPad 玻璃底栏的位置（默认 / 左端 / 右端）与两侧元素按钮（连播 / 弹幕 / 倍速等）的液态玻璃。
-//  非 iPad 时两个入口都原样返回，不读写任何视图。
-//
+// DKGlassPadElements.h — iPad 玻璃底栏位置与两侧元素按钮的液态玻璃；非 iPad 直接返回。
 
 #ifndef DKGlassPadElements_h
 #define DKGlassPadElements_h

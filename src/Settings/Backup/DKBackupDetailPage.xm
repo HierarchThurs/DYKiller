@@ -1,13 +1,10 @@
-//
-//  DKBackupDetailPage.xm
-//  明细页的行用 DYKillerBackupPreview. 开头的 identifier，不与设置键重名，
-//  所以不受联动锁与玻璃锁影响；行本身没有点击动作。
-//
+// DKBackupDetailPage.xm — 恢复明细页的分区与行构建。
 
 #import "DKBackupDetailPage.h"
 #import "DKBackupModel.h"
 #import "DKSettingsInternal.h"
 
+// 行 identifier 统一带此前缀，避免与真实设置键重名，从而不受联动锁与玻璃锁影响。
 static NSString *const kDKPreviewPrefix = @"DYKillerBackupPreview.";
 
 NSString *DKBackupSourceText(DKBackupDocument *document) {

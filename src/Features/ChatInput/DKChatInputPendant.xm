@@ -1,12 +1,4 @@
-//
-//  DKChatInputPendant.xm
-//  DYKiller
-//
-//  小火人挂件（AWEIMStreakPendantView 里的 Lynx 容器）吸附输入区时，原生把它放在输入区左上角、
-//  底边贴住原生白色输入底板的上沿。悬浮玻璃下底板透明，改为水平居中到输入行中线，落在输入胶囊上。
-//  接管点是容器自己的 frame / center 写入：只改横向，纵向、尺寸与动画都沿用原生。
-//  吸附期间横向位置由这里决定，拖动挂件只保留纵向。
-//
+// DKChatInputPendant.xm — 小火人挂件吸附输入区时改为水平居中到输入行中线，纵向与动画沿用原生。
 
 #import "DKChatInputPendant.h"
 #import "DKChatInput.h"

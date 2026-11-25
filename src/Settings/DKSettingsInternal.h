@@ -1,7 +1,4 @@
-//
-//  DKSettingsInternal.h
-//  设置页内部接口：注册表、建页收尾、联动锁、ⓘ 文案与弹层。仅供 src/Settings 使用。
-//
+// DKSettingsInternal.h — 设置模块内部接口：注册表、建页收尾、三类锁、ⓘ 文案与弹层。
 
 #ifndef DKSettingsInternal_h
 #define DKSettingsInternal_h

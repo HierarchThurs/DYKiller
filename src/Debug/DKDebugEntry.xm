@@ -1,9 +1,4 @@
-//
-//  DKDebugEntry.xm
-//  DYKiller
-//
-//  注册调试开关，并在前台窗口变化时同步全局调试浮层。
-//
+// DKDebugEntry.xm — 注册调试开关，并在前台窗口变化时同步全局调试浮层。
 
 #import "DKDebugInspector.h"
 #import "DKAudioProbe.h"

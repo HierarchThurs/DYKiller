@@ -1,10 +1,4 @@
-//
-//  DKChatTopCenter.h
-//  DYKiller
-//
-//  聊天顶栏居中头像的纯几何：头像居中，名称胶囊在头像下方，火花与在线信息按设置放进名称胶囊或两侧胶囊。
-//  所有坐标都在顶栏内容行（carrier）坐标系内。
-//
+// DKChatTopCenter.h — 聊天顶栏居中头像的纯几何计算，所有坐标都在顶栏内容行坐标系内。
 
 #ifndef DKChatTopCenter_h
 #define DKChatTopCenter_h

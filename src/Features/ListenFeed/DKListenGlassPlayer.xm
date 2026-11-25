@@ -1,11 +1,4 @@
-//
-//  DKListenGlassPlayer.xm
-//  DYKiller
-//
-//  听抖音播放区的玻璃面板：普通作品的封面外包一块玻璃，合集封面流每张封面各一块。
-//  面板由约束贴住封面，文案展开时封面的布局动画会带着面板一起走。
-//  开启时展开分类卡片不再改播放区：播放元素不接收展开事件，也不按展开状态排版。
-//
+// DKListenGlassPlayer.xm — 听抖音播放区的玻璃面板：封面外包一块玻璃，封面流的每张封面各一块。
 
 #import "DKListenGlass.h"
 #import "DouyinHeaders.h"
@@ -82,6 +75,7 @@ void DKListenPlayerGlassRefresh(void) {
 
 %group DKListenGlassPlayerHooks
 
+// 开启时展开分类卡片不改播放区：播放元素不接收展开事件，也不按展开状态排版。
 %hook AWEListenFeedPlayerElement
 
 - (void)viewDidLayoutSubviews {

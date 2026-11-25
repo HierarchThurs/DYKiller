@@ -1,10 +1,4 @@
-//
-//  DKElementRowHiding.xm
-//  DYKiller
-//
-//  行显隐在 -setHidden: 汇聚点决定：实际写入「抖音请求值 || 应移除」，抖音请求值记在关联对象上，
-//  不应移除时原样还原。隐藏行由 UIStackView 跳过，上下元素按抖音原生排布收拢。
-//
+// DKElementRowHiding.xm — 在 -setHidden: 汇聚点写入「宿主请求值 || 应移除」，关联对象记录宿主值用于复位。
 
 #import "DKElementRowHiding.h"
 #import "DouyinHeaders.h"

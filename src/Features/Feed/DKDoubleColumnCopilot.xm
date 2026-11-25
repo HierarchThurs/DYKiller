@@ -1,10 +1,4 @@
-//
-//  DKDoubleColumnCopilot.xm
-//  功能：播放页精简 —— 移除首页双列作品流右下角的 AI 按钮。
-//
-//  实现：抖音的 AI 入口由状态机驱动，copilotViewInvisible 为真时状态恒为 0（圆钮与输入条都隐藏）。
-//  改值后调原生的 showCopilotView 按新判据重新走一次状态。
-//
+// DKDoubleColumnCopilot.xm — 移除双列作品流右下角 AI 按钮：拦截状态机可见性判定，改值后调用 showCopilotView 即时刷新。
 
 #import "DKDoubleColumnFeed.h"
 #import "DKKeys.h"

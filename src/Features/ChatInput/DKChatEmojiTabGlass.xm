@@ -1,11 +1,4 @@
-//
-//  DKChatEmojiTabGlass.xm
-//  DYKiller
-//
-//  表情面板顶部页签：搜索入口垫一枚圆形玻璃，每个页签垫一块胶囊玻璃（相邻留缝），
-//  选中态读原生 userSelected，用着色玻璃表示；原生选中时铺的白底清掉，关闭功能时还原。
-//  页签行统一用原生的居中形态（有聊天背景图时的排法），关闭功能时回到原生形态。
-//
+// DKChatEmojiTabGlass.xm — 表情面板顶部页签的胶囊玻璃与搜索入口圆钮玻璃。
 
 #import "DKChatEmojiTabGlass.h"
 #import "DKChatGlassStore.h"

@@ -1,7 +1,4 @@
-//
-//  DKInteractionAppearanceSettings.xm
-//  互动按钮、头像与听音乐组件的外观设置。
-//
+// DKInteractionAppearanceSettings.xm — 互动按钮、头像与听音乐组件的外观设置项。
 
 #import "DKInteractionAppearance.h"
 #import "DKKeys.h"

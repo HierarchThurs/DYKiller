@@ -1,4 +1,4 @@
-// 内容过滤诊断只保存计数、判据与类名。
+// DKContentFilterDiagnostics.m — 内容过滤诊断只保存计数、判据与类名。
 #import "DKContentFilter.h"
 #import <os/lock.h>
 
@@ -72,7 +72,6 @@ static NSString *DKFilterOnOff(BOOL on) {
     return on ? @"开启" : @"关闭";
 }
 
-// 「热点=1 创作引导=0 …」；按类别固定顺序列出。
 static NSString *DKFilterCardCounts(const NSUInteger counts[DKFilterCardKindCount]) {
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
     for (NSUInteger kind = 0; kind < DKFilterCardKindCount; kind++) {
@@ -82,7 +81,6 @@ static NSString *DKFilterCardCounts(const NSUInteger counts[DKFilterCardKindCoun
     return [parts componentsJoinedByString:@" "];
 }
 
-// 生效中的特殊卡类别；全部类别时写「全部」。
 static NSString *DKFilterCardSwitches(NSUInteger cards) {
     if (cards == DKFilterCardAll) return @"全部";
     NSMutableArray<NSString *> *names = [NSMutableArray array];

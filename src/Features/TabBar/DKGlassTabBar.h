@@ -1,9 +1,4 @@
-//
-//  DKGlassTabBar.h
-//  DYKiller
-//
-//  悬浮玻璃底栏对外只暴露当前的两个实例（胶囊与拍摄圆键），供调试导出采集其状态。
-//
+// DKGlassTabBar.h — 悬浮玻璃底栏的公开实例查询、刷新、动态收缩入口与诊断状态。
 
 #ifndef DKGlassTabBar_h
 #define DKGlassTabBar_h
@@ -49,15 +44,13 @@ UIGlassEffect *DKGlassTabBarMakeEffect(UIUserInterfaceStyle style, BOOL interact
 /// 悬浮胶囊底板（iOS 26 的 _UITabBarPlatterView，iOS 27 的 _UITabBarItemPlatterView）。音频可视化的环绕轮廓以它为准。
 UIView *DKGlassPlatterCurrent(void);
 
-/// 悬浮胶囊玻璃改写的状态，一句话自述。胶囊材质由 platter 自己的 glassEffect 决定，
-/// 而非 UITabBarAppearance.backgroundEffect；这行是唯一能证明改写成没成的读数。
+/// 悬浮胶囊底板（platter.glassEffect）材质状态。
 NSString *DKGlassPlatterGlassStatus(void);
 
-/// 胶囊几何的当前读数，一句话自述：项目数与参考数、目标与实测胶囊宽、按钮量与内缩来源。
+/// 胶囊几何状态（项目数、目标与实测宽度、内缩与尺寸缩放）。
 NSString *DKGlassGeometryStatus(void);
 
-/// 内容取色（标题与拍摄图标）的当前判定，一句话自述：极性、两个色、依据来源。
-/// 极性跟底色走而非跟深浅色模式走，依据是抖音自绘按钮的文字色。
+/// 内容取色状态（极性、选中/未选中颜色与判据来源）。
 NSString *DKGlassInkStatus(void);
 
 #ifdef __cplusplus

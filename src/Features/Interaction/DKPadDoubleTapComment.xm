@@ -1,4 +1,4 @@
-// iPad 共用播放页的双击关闭动作，复用本页评论容器的原生退出流程。
+// DKPadDoubleTapComment.xm — iPad 共用播放页的双击关闭动作，复用本页评论容器的原生退出流程。
 #import "DKDoubleTapComment.h"
 #import "DouyinHeaders.h"
 #import <objc/message.h>

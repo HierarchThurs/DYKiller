@@ -1,10 +1,4 @@
-//
-//  DKTabBarRemoval.h
-//  DYKiller
-//
-//  底栏项目移除：按抖音 tabID 认按钮，移除状态落在抖音按钮自身的 hidden 上，
-//  玻璃底栏镜像按钮时自然跟随。设置页与玻璃几何共用这里的项目表与计数。
-//
+// DKTabBarRemoval.h — 底栏项目移除：按抖音 tabID 认按钮，移除状态写在按钮自身的 hidden 上。
 
 #ifndef DKTabBarRemoval_h
 #define DKTabBarRemoval_h

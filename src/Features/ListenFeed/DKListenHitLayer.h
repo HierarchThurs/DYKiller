@@ -1,7 +1,4 @@
-//
-//  DKListenHitLayer.h
-//  铺满宿主的透明层：落在登记的玻璃上的触摸交给最近的原生控件，其余位置放行。
-//
+// DKListenHitLayer.h — 铺满宿主的透明命中层：玻璃上的触摸转给最近的原生控件，其余放行。
 
 #ifndef DKListenHitLayer_h
 #define DKListenHitLayer_h

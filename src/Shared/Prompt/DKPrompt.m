@@ -1,3 +1,5 @@
+// DKPrompt.m — 提示内容 / 动作的拷贝快照与会话提交入口实现。
+
 #import "DKPromptInternal.h"
 #import <math.h>
 

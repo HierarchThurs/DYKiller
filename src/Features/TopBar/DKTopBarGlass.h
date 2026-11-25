@@ -1,9 +1,4 @@
-//
-//  DKTopBarGlass.h
-//  DYKiller
-//
-//  顶栏液态玻璃：左侧栏与搜索入口改为圆钮，频道条放进长胶囊。
-//
+// DKTopBarGlass.h — 首页顶栏液态玻璃：入口圆钮与频道长胶囊的接口与命中判定。
 
 #ifndef DKTopBarGlass_h
 #define DKTopBarGlass_h

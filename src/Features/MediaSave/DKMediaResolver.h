@@ -1,4 +1,4 @@
-// 从抖音模型抽取 DKMediaSelect 的输入字典。只读 KVC，取不到的字段视为缺失。
+// DKMediaResolver.h — 从抖音模型只读 KVC 抽取 DKMediaSelect 的输入字典，取不到的字段视为缺失。
 #ifndef DKMediaResolver_h
 #define DKMediaResolver_h
 

@@ -1,4 +1,4 @@
-// 搜索控件与结果面板按页面可用区域计算几何。
+// DKSearchMetrics.m — 搜索圆钮、胶囊与结果面板的几何计算。
 #import "DKSearchViews.h"
 static const CGFloat kDKSearchDiameterRatio = 0.145;
 static const CGFloat kDKSearchDiameterMin = 52.0;

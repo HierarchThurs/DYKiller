@@ -1,13 +1,10 @@
-//
-//  DKBackupModel.m
-//
+// DKBackupModel.m — 备份项、备份文档与恢复计划的模型实现。
 
 #import "DKBackupModel.h"
 
 static NSString *const kDKUnknownSettingReason = @"当前版本没有此设置";
 static NSString *const kDKGlassReason = @"需 iOS 26+";
 
-// 没有自定义文案的项按值的种类给出默认文案。
 static NSString *DKDefaultText(DKSettingsValue *value, id normalized, BOOL brief) {
     switch (value.kind) {
         case DKSettingsValueKindBool:

@@ -1,4 +1,4 @@
-// 分享面板精简：动态目录中的每个功能按钮独立移除，选择进入配置备份。
+// DKShareMenuSettings.xm — 分享面板精简：动态目录中的每个功能按钮独立移除，选择进入配置备份。
 #import "DKKeys.h"
 #import "DKSettings.h"
 #import "DKShareMenu.h"

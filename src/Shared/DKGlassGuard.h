@@ -1,7 +1,4 @@
-//
-//  DKGlassGuard.h
-//  液态玻璃与音频可视化的系统守卫：低系统允许看见设置项，但不安装 hook、不处理 UI。
-//
+// DKGlassGuard.h — 液态玻璃与音频可视化的 iOS 26+ 系统守卫（低系统只灰显设置项，不装 hook）。
 
 #ifndef DKGlassGuard_h
 #define DKGlassGuard_h

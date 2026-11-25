@@ -1,3 +1,5 @@
+// DKInteractionIconAssets.m — 互动图标的图片落盘、缓存与按槽位取图。
+
 #import "DKInteractionIconAssets.h"
 #import "DKInteractionIconDraw.h"
 #import <math.h>

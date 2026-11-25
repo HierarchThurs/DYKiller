@@ -1,7 +1,4 @@
-//
-//  DKPublishInfo.h
-//  播放页文案下方的发布时间与发布地区：设置刷新与诊断入口。
-//
+// DKPublishInfo.h — 播放页文案下方的发布时间与发布地区：设置刷新与诊断入口。
 
 #ifndef DKPublishInfo_h
 #define DKPublishInfo_h

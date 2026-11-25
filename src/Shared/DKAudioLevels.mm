@@ -1,7 +1,4 @@
-//
-//  DKAudioLevels.mm
-//  DYKiller
-//
+// DKAudioLevels.mm — 主线程逐帧频谱分段、自适应增益与平滑。
 
 #import "DKAudioLevels.h"
 #import "DKAudioSignal.h"
@@ -18,13 +15,8 @@ namespace {
 constexpr uint32_t kWindow = 1024;          // 与 DKAudioSignalDFTSetup1024 一致
 constexpr uint32_t kBands = 32;
 
-// 可视化的频率范围只取 60 Hz – 12 kHz，不是全频。两头都有实测理由：
-//
-// 低端：1024 点 @ 48 kHz 的 bin 宽是 46.875 Hz，40 Hz 以下压根分辨不出来。导出那份
-//       40 Hz 起的 32 段映射里，band 0–3 全部落进 bin 1（beta3 实测四段值一模一样），
-//       画出来就是最左四根条完全同步地一起动，一眼假。
-// 高端：抖音是重压缩 AAC，beta3 那份素材 13 kHz 以上是零；留到 24 kHz 只会让最后
-//       三根条永远不动，还各自白白平均掉 63/77/93 个 bin。
+// 可视化有效频段（60 Hz–12 kHz）：1024 点 @ 48 kHz 下 60 Hz 以下单 bin 分辨率不足，
+// 12 kHz 以上在压缩音频中能量极低，收窄范围避免两端频段塌陷或恒零。
 constexpr double kMinHz = 60.0;
 constexpr double kMaxHz = 12000.0;
 
@@ -55,11 +47,8 @@ float BandEdgeHz(uint32_t index) {
     return (float)(kMinHz * pow(kMaxHz / kMinHz, (double)index / kBands));
 }
 
-// 把幅度谱折成 kBands 段。
-//
-// 段宽不足一个 bin 时【在段中心频率上线性插值】而不是对整数 bin 区间求平均——后者会让
-// 相邻若干段退化成同一个 bin 的同一个值。段宽够时取区间【最大值】而不是均值：
-// 可视化要的是"这一段里最响的成分"，均值会把瞬态抹平。
+// 幅度谱折叠为 kBands 段：段宽不足 1 bin 时在中心频率线性插值避免相邻段塌陷，
+// 否则取区间最大值以保留瞬态峰值。
 void FoldBands(const float *magnitude, double sampleRate, float *bands) {
     const double binsPerHz = (double)kWindow / sampleRate;
     for (uint32_t k = 0; k < kBands; k++) {
@@ -179,8 +168,7 @@ NSDictionary *DKAudioLevelsSyntheticValidation(void) {
     checks[@"bandPeakAt1kHz"] = @(BandEdgeHz(strongest) <= 1000.0f &&
                                   BandEdgeHz(strongest + 1) >= 1000.0f);
 
-    // 分段塌陷回归：给一条平坦谱，相邻段不得出现完全相同的值。
-    // 40 Hz–24 kHz 的旧口径下，最低四段会同时落进 bin 1，值一模一样。
+    // 单调递减谱下相邻频段不得塌陷为相同值。
     for (uint32_t bin = 0; bin < kWindow / 2; bin++) magnitude[bin] = 1.0f / (1.0f + bin);
     FoldBands(magnitude, sampleRate, bands);
     BOOL distinct = YES;

@@ -1,10 +1,4 @@
-//
-//  DKStoryProgressHooks.xm
-//  DYKiller
-//
-//  图片指示器 / 剧集分段条 AWEStoryProgressContainerView 的统一布局入口：清屏页让位与图片指示器上移共用。
-//  两者作用于不同页面里的实例（清屏页 / 播放交互层），同一视图只由一方叠 transform。
-//
+// DKStoryProgressHooks.xm — 图片指示器 / 剧集分段条 AWEStoryProgressContainerView 的统一布局入口（清屏页与交互层互不重叠）。
 
 #import "DouyinHeaders.h"
 #import "DKPlaybackOverlay.h"

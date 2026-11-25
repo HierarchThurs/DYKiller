@@ -1,8 +1,4 @@
-//
-//  DKLongPressMenuSettings.xm
-//  长按菜单：设置入口 —— 「作品长按菜单」「评论长按菜单」两个子页入口（与「播放页精简」一样只有标题），
-//  子页含宫格排列与按目录逐项的移除开关。
-//
+// DKLongPressMenuSettings.xm — 「作品长按菜单」「评论长按菜单」两个设置子页入口，子页含宫格排列与按目录逐项的移除开关。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

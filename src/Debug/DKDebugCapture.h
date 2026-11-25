@@ -1,10 +1,4 @@
-//
-//  DKDebugCapture.h
-//  DYKiller
-//
-//  抓取当前页面的运行时快照（窗口/视图树/VC 树/图层/截图/本页类），产出
-//  一个只含"已算好数据"的 DKDebugExportContext，交给 DKDebugExport 落盘。
-//
+// DKDebugCapture.h — 抓取当前页面运行时快照（窗口/视图树/VC 树/图层/截图/本页类）。
 
 #ifndef DKDebugCapture_h
 #define DKDebugCapture_h
@@ -13,7 +7,7 @@
 
 @class DKAudioProbeCapture;
 
-/// 一次页面快照的产物（纯数据；序列化由 DKDebugExport 负责）。
+/// 一次页面快照的产物，只含已算好的数据；序列化与打包由 DKDebugCreateExport 负责。
 @interface DKDebugExportContext : NSObject
 @property (nonatomic, strong) NSDictionary *metadata;
 @property (nonatomic, strong) NSArray *windowsJSON;

@@ -1,14 +1,6 @@
-//
-//  DKFeedMenuNoPanel.xm
-//  长按菜单：长按作品不弹出长按面板。
-//
-//  实现：
-//   - 推荐页等播放页、主页作品格、搜索结果、私信作品等长按入口在弹面板前都问
-//     -[AWELongPressPanelManager shouldShowPanelWhenUserDidLongPressWithModel:referString:scene:]，
-//     返回 NO 时不弹面板；两参数版本转调这一个。开关开启时返回 NO。
-//   - iPad 播放页的「更多」按钮用同一判定决定显示与弹出，开关开启时一并不显示。
-//   - 屏幕两侧长按倍速是另一个手势，不经过这个判定。
-//
+// DKFeedMenuNoPanel.xm — 长按作品不弹出长按面板。
+// 各长按入口弹面板前都问 -[AWELongPressPanelManager shouldShowPanelWhenUserDidLongPressWithModel:referString:scene:]，返回 NO 时不弹。
+// iPad 播放页「更多」按钮用同一判定一并不显示；屏幕两侧长按倍速是另一个手势，不经此判定。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

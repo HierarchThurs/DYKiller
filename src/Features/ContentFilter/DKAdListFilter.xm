@@ -1,4 +1,4 @@
-// 广告过滤在列表写入前创建新数组，保留宿主持有的原数组。
+// DKAdListFilter.xm — 广告过滤在列表写入前创建新数组，保留宿主持有的原数组。
 #import "DKContentFilter.h"
 #import "DouyinHeaders.h"
 

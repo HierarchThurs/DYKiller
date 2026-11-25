@@ -1,4 +1,4 @@
-// 关联视频详情使用页面绑定的评论按钮操作，播放器与交互视图共用页面去重。
+// DKRelatedVideoDoubleTapComment.xm — 关联视频详情使用页面绑定的评论按钮，播放器与交互视图共用页面去重。
 #import "DKDoubleTapComment.h"
 #import "DouyinHeaders.h"
 #import <objc/runtime.h>

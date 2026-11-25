@@ -1,10 +1,4 @@
-//
-//  DKProfileClean.h
-//  DYKiller
-//
-//  个人主页精简：顶栏、头像与昵称、数据与按钮、发布引导横幅的显示 / 隐藏 / 移除，以及分页移除。
-//  只作用于自己的主页。
-//
+// DKProfileClean.h — 个人主页精简（仅自己主页）：顶栏、头像昵称、头部分区、分页移除与设置入口的刷新及探针接口。
 
 #ifndef DKProfileClean_h
 #define DKProfileClean_h

@@ -1,12 +1,4 @@
-//
-//  DKCommentBottomBar.xm
-//  功能：标准竖屏评论面板常驻输入栏的显示 / 隐藏 / 移除，回复编辑期间恢复原生输入界面。
-//   - 隐藏：输入栏挂透明 mask，原位置可点击回复，评论流铺满面板。
-//   - 移除：输入栏透明且不可交互，评论流铺满面板。
-//
-//  本文件同时是 AWECommentInputBackgroundView（作品详情页底栏本体）显隐的唯一 owner，
-//  「作品详情页底栏移除」开关也在此取或；背景色归 DKChatVideoBottomBar，属性不相交。
-//
+// DKCommentBottomBar.xm — 评论常驻输入栏的显示/隐藏/移除，并统一接管作品详情页底栏显隐。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -38,13 +30,10 @@ static id gTextViewBeginEditingObserver;
 static id gTextViewEndEditingObserver;
 static NSHashTable *gDetailInputBackgroundViews;
 
-// 正在编辑的那一对。抖音的回复输入是独立输入页（评论容器下挂着 CommentInputPageLifeCycleDetector），
-// textView 被搬进那一页之后就不再是评论面板的后代，结束编辑时按层级回查必然落空、编辑标记
-// 永远停在 YES，底栏就再也不隐藏。开始编辑那一刻层级是完整的，记住即可，结束时按对象比对。
+// 开始编辑时记录 textView 与评论控制器：回复输入页会移出原层级，结束编辑时按对象比对而非回查层级。
 static __weak UIView *gEditingTextView;
 static __weak AWECommentContainerViewController *gEditingController;
 
-// 评论区的表情面板复用 IM 那一套，类名带 AWEIM 前缀。
 static NSString *const kDKEmoticonPanelClass = @"AWEIMEmoticonPanelContainerView";
 
 static DKDisplayMode DKCommentBarMode(void) {
@@ -109,12 +98,7 @@ static BOOL DKViewIsDescendantOfView(UIView *view, UIView *ancestor) {
     return NO;
 }
 
-// 表情面板挂在输入容器里。点「表情包」会让 textView 收起、照常发出结束编辑通知，但输入流程
-// 并没有结束；此时若按「没在编辑」照常抑制，整个输入容器 alpha 归零，表情面板作为它的后代
-// 一起看不见（beta20 导出实证：面板 428×433、hidden=NO、alpha=1，祖先容器 alpha=0）。
-//
-// 命中即停，面板在容器下第 3 层，扫不到几个视图，不会下探到它自己那几十个表情 cell。
-// 不看容器自身的 alpha——被抑制时它本来就是 0。
+// 切换表情面板会触发 textView 结束编辑但仍在输入流程中，若容器内存在可见表情面板则不抑制输入容器。
 static BOOL DKContainsVisibleEmoticonPanel(UIView *view, NSUInteger depth) {
     if (!view || depth > 5) return NO;
     for (UIView *subview in view.subviews) {
@@ -125,7 +109,6 @@ static BOOL DKContainsVisibleEmoticonPanel(UIView *view, NSUInteger depth) {
     return NO;
 }
 
-// 档位为 mode 且「输入界面没在用」时生效：正在编辑，或表情面板开着，都算在用。
 static BOOL DKCommentBarModeActive(AWECommentContainerViewController *controller, DKDisplayMode mode) {
     if (DKCommentBarMode() != mode || !DKCommentControllerIsStandard(controller)) return NO;
     if (![objc_getAssociatedObject(controller, &kCommentVisibleKey) boolValue]) return NO;
@@ -133,17 +116,14 @@ static BOOL DKCommentBarModeActive(AWECommentContainerViewController *controller
     return !DKContainsVisibleEmoticonPanel(DKCommentInputContainer(controller), 0);
 }
 
-// 移除：输入栏透明且不可交互，列表铺满。
 static BOOL DKCommentControllerShouldSuppress(AWECommentContainerViewController *controller) {
     return DKCommentBarModeActive(controller, DKDisplayModeRemove);
 }
 
-// 隐藏：输入栏挂透明 mask，保留原生点击入口。
 static BOOL DKCommentControllerShouldFade(AWECommentContainerViewController *controller) {
     return DKCommentBarModeActive(controller, DKDisplayModeHide);
 }
 
-// 隐藏与移除共用列表铺满和底部渐隐层处理，输入栏交互仍按各自档位处理。
 static BOOL DKCommentControllerShouldFill(AWECommentContainerViewController *controller) {
     return DKCommentControllerShouldSuppress(controller) || DKCommentControllerShouldFade(controller);
 }
@@ -207,8 +187,7 @@ static void DKSetListIndicatorInset(AWEListKitMagicCollectionView *collectionVie
     objc_setAssociatedObject(collectionView, &kListApplyingIndicatorInsetKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-// 抑制态下列表应铺满父视图：抖音按「底部留输入栏」把高度算矮 ~83pt。
-// setFrame: 写入时改；退出回复后若抖音不再写 frame，必须在状态重入时主动撑一次。
+// 抑制态下将列表 frame 撑满父视图高度，抵消原生预留的输入栏空间；退出回复后原生不再写 frame，须在状态重入时再撑一次。
 static BOOL DKStretchCommentListFrame(AWEListKitMagicCollectionView *collectionView, CGRect *frame) {
     if (!collectionView || !frame) return NO;
     if (!DKCommentControllerShouldFill(DKCommentControllerForView(collectionView))) return NO;
@@ -254,7 +233,7 @@ static void DKApplyCommentListState(AWEListKitMagicCollectionView *collectionVie
             DKSetListIndicatorInset(collectionView, indicatorInset);
         }
 
-        // 回复面板关闭后抖音往往不再重写 frame，这里把矮掉的列表主动撑回满高。
+        // 回复结束后若宿主未重写 frame，主动补撑列表高度。
         CGRect frame = collectionView.frame;
         if (DKStretchCommentListFrame(collectionView, &frame)
             && !CGRectEqualToRect(collectionView.frame, frame)) {
@@ -293,8 +272,7 @@ static void DKRefreshCommentListsInView(UIView *view, BOOL forgetState) {
 
 #pragma mark - 评论底部渐隐层
 
-// iOS 26+ 底部雾化由两层组成：UIKit.ScrollEdgeEffectView 本体 + 其 BackdropView 兄弟层。
-// 只压本体时 Backdrop 仍以 alpha=1 贴在面板底边，回复面板开关一次就会复现「底栏蒙版」。
+// iOS 26+ 底部边缘雾化包含 ScrollEdgeEffectView 本体与 BackdropView 兄弟层，需一并抑制。
 static BOOL DKIsScrollEdgeEffectLayer(UIView *view) {
     if (!view) return NO;
     NSString *name = NSStringFromClass(view.class);
@@ -365,8 +343,7 @@ static AWECommentContainerViewController *DKActiveCommentControllerInWindow(UIWi
     return DKFindActiveCommentController(window.rootViewController, window);
 }
 
-// 两个功能都要让这条底栏消失：评论面板打开时的临时抑制（隐藏档下评论输入栏透明，
-// 这条叠在下面的底栏同样会透出来），以及「作品详情页底栏移除」。
+// 作品详情页底栏移除开关开启，或评论输入栏处于隐藏/移除态时抑制该底栏。
 static BOOL DKShouldSuppressDetailInputBackground(AWECommentInputBackgroundView *backgroundView) {
     if (DKPrefBool(DKKeyDetailHideBottomBar)) return YES;
     AWECommentContainerViewController *controller = DKActiveCommentControllerInWindow(backgroundView.window);
@@ -382,8 +359,7 @@ static void DKApplyDetailInputBackgroundState(AWECommentInputBackgroundView *bac
     }
 }
 
-// 不按窗口过滤：每条底栏本来就各自按自己的 window 判定，而收摊时评论面板的 view 已经离开层级、
-// 取不到窗口。在场的底栏只有个位数，全遍历一遍反而更准。
+// 评论面板关闭时已离开窗口，直接遍历全部登记底栏按各自 window 重新判定。
 static void DKRefreshDetailInputBackgrounds(void) {
     for (AWECommentInputBackgroundView *backgroundView in gDetailInputBackgroundViews.allObjects) {
         DKApplyDetailInputBackgroundState(backgroundView);
@@ -454,10 +430,7 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
     DKApplyCommentControllerState(self);
 }
 
-// 缩放到全屏是把**同一个**控制器从视频页搬进 AWECommentFullScreenContainerViewController
-// （beta15 导出实证：半屏挂在 AFDContainerViewController 下，全屏挂在全屏容器下），搬家会走一遍
-// 消失回调。此处若照常收摊，底栏就会在整个转场里显形，直到落到新父控制器上才压回去。
-// 判据取「view 还在不在窗口里」：搬家时它立刻回到层级，真关闭时才为 nil。
+// 半屏切全屏会重挂同一控制器并触发 viewDidDisappear:，仅在 view 真正离开 window 时收尾恢复。
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
     if (self.viewIfLoaded.window) return;
@@ -472,8 +445,7 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
 
 %hook AWEListKitMagicCollectionView
 
-// 抖音按「底部要留出输入栏」把列表高度算矮了一个底栏，contentInset 改不到 frame。
-// 在尺寸落地的汇聚点补回：改传入值不会和父视图互相追赶，也不触发布局环。
+// 在 setFrame: 写入前直接修正传入高度，避免布局反馈环。
 - (void)setFrame:(CGRect)frame {
     DKStretchCommentListFrame(self, &frame);
     %orig(frame);
@@ -520,9 +492,7 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
 
 %end
 
-// 表情面板出现/移除时立刻重评输入与列表状态，不必等下一次布局。
-// 这里只提供触发点。面板在 IM 聊天里也用，但那边取不到评论控制器，DKApplyCommentControllerState
-// 收到 nil 直接返回，不会误伤。
+// 表情面板挂载/移除时立即重算底栏状态；非评论场景取不到评论控制器自动忽略。
 %hook AWEIMEmoticonPanelContainerView
 
 - (void)didMoveToWindow {
@@ -575,7 +545,6 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
                                                      object:nil
                                                       queue:[NSOperationQueue mainQueue]
                                                  usingBlock:^(NSNotification *notification) {
-        // 只认进入编辑时记下的那一个，别处的输入框不会误触发。
         if (notification.object != gEditingTextView) return;
 
         __weak AWECommentContainerViewController *weakController = gEditingController;

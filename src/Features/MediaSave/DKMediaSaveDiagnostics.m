@@ -1,3 +1,4 @@
+// DKMediaSaveDiagnostics.m — 记录媒体保存各入口的安装、命中与最近几次保存明细。
 #import "DKMediaSaveDiagnostics.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

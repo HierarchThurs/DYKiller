@@ -1,3 +1,4 @@
+// DKCommentPadBackdrop.h — iPad 评论玻璃背景遮罩的同步与刷新接口，仅供评论区液态玻璃调用。
 #import <UIKit/UIKit.h>
 
 #ifdef __cplusplus

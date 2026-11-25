@@ -1,12 +1,4 @@
-//
-//  DKListenGlassPage.xm
-//  DYKiller
-//
-//  听抖音页顶部与分类卡片的液态玻璃。
-//   - 返回键与标题由 DKListenGlassSyncNav 同步。
-//   - 展开的分类卡片各自一块玻璃。玻璃在祖先 maskView 下不渲染，所以撤掉原生遮罩展开，
-//     原生动画块里改为淡入并从标题下方放大；关闭功能时走原生遮罩动画。
-//
+// DKListenGlassPage.xm — 听抖音页顶部导航玻璃与展开分类卡片的玻璃。
 
 #import "DKListenGlass.h"
 #import "DKSettings.h"
@@ -19,6 +11,7 @@ static const CGFloat kDKListenFilterPoseScale = 0.92;
 static NSHashTable<AWEListenFeedViewController *> *gDKListenPages;
 static NSHashTable<AWEListenFeedContentFilterContainerView *> *gDKListenFilterContainers;
 
+// 玻璃在祖先 maskView 下不渲染：展开时撤掉原生遮罩，改用淡入 + 从标题下方放大；关闭功能时走原生遮罩动画。
 static void DKListenPageSync(AWEListenFeedViewController *page) {
     UIButton *button = page.titleButton;
     UIView *title = page.secondPageTitleLabel;

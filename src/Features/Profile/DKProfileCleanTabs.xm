@@ -1,17 +1,6 @@
-//
-//  DKProfileCleanTabs.xm
-//  DYKiller
-//
-//  个人主页精简 —— 移除作品、日常、收藏、喜欢、足迹分页。
-//
-//  实现：
-//   - AWEUserProfileTabHelper.tabArray 懒构建：按服务端顺序逐个类型生成分页模型，存进 _tabArray 并写 _numOfTab，
-//     之后直接返回缓存；分页标题 tabTitles 由 tabArray 生成。
-//     自己主页上，getter 在 %orig 之后按 profileTabType 去掉开启移除的分页，并把结果写回这两个 ivar，
-//     其余读取（标题、下标与类型互查、分页数量）都看到同一份数组。全部分页都被移除时保留原数组。
-//   - 设置改动：走抖音自己的刷新路径。updateUser:shouldRefreshTab:YES 把当前数组存为旧数组并清空缓存，
-//     p_updateTabView 比较新旧数组，变化时按 landingTabType 定位默认分页并重载分页栏与页面。
-//
+// DKProfileCleanTabs.xm — 个人主页的分页移除。
+// 在 tabArray 懒构建后按 profileTabType 过滤并回写 _tabArray / _numOfTab（全移时保留原数组），
+// 设置改动走 updateUser:shouldRefreshTab:YES 与 p_updateTabView 重载。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

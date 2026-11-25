@@ -1,9 +1,4 @@
-//
-//  DKTabBarPageImmersion.h
-//  DYKiller
-//
-//  底栏页面底部沉浸：悬浮玻璃底栏或视频全屏任一开启时，商城页与个人主页二级分页不再为底栏让出底部高度。
-//
+// DKTabBarPageImmersion.h — 底栏页面底部沉浸：商城页与个人主页二级分页不再为底栏让出高度。
 
 #ifndef DKTabBarPageImmersion_h
 #define DKTabBarPageImmersion_h

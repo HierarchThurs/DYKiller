@@ -1,10 +1,4 @@
-//
-//  DKChatInputList.h
-//  DYKiller
-//
-//  悬浮玻璃下的消息列表：上沿延伸到物理屏幕顶部；未弹出键盘时再延伸到聊天页底部，
-//  底部 inset 同步增加同样的量，最后一条消息仍停在原生位置，滑动时从输入区与面板下方经过。
-//
+// DKChatInputList.h — 悬浮玻璃下的消息列表延伸：上沿到物理顶部、非键盘态到底部，inset 同步补偿。
 
 #ifndef DKChatInputList_h
 #define DKChatInputList_h

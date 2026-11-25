@@ -1,9 +1,4 @@
-//
-//  DKTopBarAlpha.h
-//  DYKiller
-//
-//  首页顶栏透明度：一处作用于左侧栏入口、全部频道与搜索图标。
-//
+// DKTopBarAlpha.h — 首页顶栏透明度：统一作用于左侧栏入口、全部频道与搜索图标。
 
 #ifndef DKTopBarAlpha_h
 #define DKTopBarAlpha_h

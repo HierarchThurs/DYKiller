@@ -1,4 +1,4 @@
-// 图片与视频配对成实况：两份文件写入同一个 content identifier。
+// DKMediaLivePhoto.h — 图片与视频配对成实况：两份文件写入同一个 content identifier。
 #ifndef DKMediaLivePhoto_h
 #define DKMediaLivePhoto_h
 

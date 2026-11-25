@@ -1,7 +1,4 @@
-//
-//  DKTopChannelSettings.xm
-//  功能：顶部频道 —— 设置主页入口，以及按扫描目录逐个勾选的子页面。
-//
+// DKTopChannelSettings.xm — 顶部频道移除的设置主页入口与按扫描目录逐项勾选的子页面。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

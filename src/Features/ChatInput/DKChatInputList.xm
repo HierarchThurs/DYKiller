@@ -1,12 +1,4 @@
-//
-//  DKChatInputList.xm
-//  DYKiller
-//
-//  原生布局读取当前几何并写回列表容器、表格与 inset。每轮快照计算前撤掉本模块的延伸，
-//  布局后将列表上沿延伸到物理顶部，非键盘态再延伸到底部；inset 与 offset 同步补偿。
-//  居中头像加高顶部区域时，top inset 再让出加高量。按列表上沿定位的未读提示补回上沿延伸与让位量；
-//  按列表高度定位的底部提示（回到最新 / 新消息）扣掉底部延伸量，上沿伸缩时保持屏幕位置。
-//
+// DKChatInputList.xm — 消息列表按悬浮输入区伸缩：上沿到物理顶部、非键盘态到底部，inset 与提示位置同步补偿。
 
 #import "DKChatInputList.h"
 #import "DKChatInput.h"

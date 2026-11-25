@@ -1,17 +1,4 @@
-//
-//  DKInfoLongPressCopy.xm
-//  DYKiller
-//
-//  播放页长按左下昵称复制「@昵称」，长按文案复制作品完整文案（含话题标签）。
-//
-//  实现：
-//   - 元素实现作者协议的行是昵称行，实现文案协议的行是文案行；从元素栈的统一布局入口给这两种行各装一个长按手势，
-//     行内可点的内容（昵称按钮、文案文字与展开箭头）都在手势范围内。
-//   - 手势代理逐次触摸判定：开关关闭或取不到内容时不接收触摸，行为与原生一致；祖先视图上的长按手势
-//     （长按面板、播放器长按、cell 长按）等本手势失败后才识别。识别后行内触摸被取消，昵称按钮与文案面板不触发。
-//   - 触发时从该行元素当前的作品取值：作者昵称前加「@」；文案取 descriptionString（正文与话题标签，不受折叠影响）。
-//     写入剪贴板后轻震，并用通用提示面板显示复制内容。
-//
+// DKInfoLongPressCopy.xm — 播放页长按左下昵称复制「@昵称」，长按文案复制完整文案（含话题标签）。
 
 #import "DKInfoLongPressCopy.h"
 #import "DouyinHeaders.h"
@@ -47,7 +34,6 @@ static DKInfoCopyKind DKInfoCopyKindOfRow(UIView *row) {
     return DKInfoCopyNone;
 }
 
-// 该行对应开关开启时返回要复制的文字；开关关闭、不是昵称 / 文案行或作品无此内容时返回 nil。
 static NSString *DKInfoCopyText(UIView *row, DKInfoCopyKind kind) {
     if (kind == DKInfoCopyNone) return nil;
     if (!DKPrefBool(kind == DKInfoCopyNickname ? DKKeyLongPressCopyNickname : DKKeyLongPressCopyDescription)) return nil;
@@ -109,6 +95,7 @@ static void DKInfoCopyShowPrompt(UIView *row, DKInfoCopyKind kind, NSString *tex
 
 @end
 
+// 按作者 / 文案协议给元素行装长按手势；逐次触摸校验开关与内容，并让祖先长按手势等本手势失败后再识别。
 void DKInfoLongPressCopyApplyStack(AWEElementStackView *stack) {
     if (!DKPrefBool(DKKeyLongPressCopyNickname) && !DKPrefBool(DKKeyLongPressCopyDescription)) return;
     DKInfoCopyHandler *handler = [DKInfoCopyHandler shared];

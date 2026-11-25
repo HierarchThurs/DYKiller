@@ -1,4 +1,4 @@
-// 首页推荐特殊卡的客户端插入闸门，按类别开关及总开关判定。
+// DKSpecialCardInsertGate.xm — 首页推荐特殊卡的客户端插入闸门，按类别开关及总开关判定。
 #import "DKContentFilter.h"
 
 @interface AWESpecialCardDispatchController : NSObject

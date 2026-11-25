@@ -1,4 +1,4 @@
-// 评论区顶部业务行与评论分页的显示、隐藏和移除。
+// DKCommentHeaderClean.xm — 评论区顶部业务标签行与评论分页的显示/隐藏/移除。
 #import "DKCommentHeaderClean.h"
 #import "DKKeys.h"
 #import "DKSettings.h"

@@ -1,7 +1,4 @@
-//
-//  DKTabBarAppearanceSettings.xm
-//  功能：外观定制 —— 底栏样式、拍摄按钮与五项底栏文字的设置项。
-//
+// DKTabBarAppearanceSettings.xm — 外观定制设置项：底栏样式、拍摄按钮与底栏文字。
 
 #import "DKTabBarAppearance.h"
 #import "DKPlusIcon.h"
@@ -22,7 +19,7 @@ static void DKRegisterTitle(NSString *key, NSString *name) {
 }
 
 %ctor {
-    // 老版本只要有自定义图片就显示它；首次升级时按「自定义图片」接上，外观不变。
+    // 未显式配置拍摄样式但已有自定义图片时，自动对齐为自定义图片选项。
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if (![defaults objectForKey:DKKeyPlusStyle] && DKPlusIconCustom()) {
         [defaults setInteger:DKPlusStyleCustom forKey:DKKeyPlusStyle];

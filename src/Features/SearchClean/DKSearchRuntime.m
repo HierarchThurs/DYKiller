@@ -1,4 +1,4 @@
-// 搜索框架加载后安装原生 Hook；诊断记录当前方法归属。
+// DKSearchRuntime.m — 搜索框架加载后安装原生 Hook；诊断记录当前方法归属。
 #import "DKSearchClean.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

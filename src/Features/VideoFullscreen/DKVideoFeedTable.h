@@ -1,10 +1,4 @@
-//
-//  DKVideoFeedTable.h
-//  DYKiller
-//
-//  「视频表被底栏压缩」这一类裁剪源头的对外接口：表查找（供页面修饰层排除这类结构）、
-//  撑高原高（供调试探针判断表有没有被撑高），以及 HUD 钉位的命中统计。
-//
+// DKVideoFeedTable.h — 视频表撑高与 HUD 钉位的对外接口与统计。
 
 #ifndef DKVideoFeedTable_h
 #define DKVideoFeedTable_h

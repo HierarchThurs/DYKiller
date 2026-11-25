@@ -1,8 +1,4 @@
-//
-//  DKSearchOverlay.h
-//  DYKiller 设置页的搜索入口：右下角玻璃圆钮、键盘上方的搜索胶囊与结果面板。
-//  挂在页面 view 的最上层，页面消失时整体撤销。
-//
+// DKSearchOverlay.h — 设置页搜索覆盖层：玻璃圆钮、搜索胶囊与结果面板。
 
 #ifndef DKSearchOverlay_h
 #define DKSearchOverlay_h

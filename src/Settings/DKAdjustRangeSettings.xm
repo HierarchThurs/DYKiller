@@ -1,14 +1,4 @@
-//
-//  DKAdjustRangeSettings.xm
-//  DYKiller
-//
-//  插件工具 —— 扩展所有缩放与位移。
-//
-//  实现：
-//   - 开启前弹风险确认，清单由 DKAdjustRange 登记表生成：按「种类 + 常规范围」合并成行，行内列出各项设置标题。
-//   - 开关变化后逐项执行登记项的 onChange，各功能按新的生效范围重新应用；关闭不改写存值，取值处钳到常规范围。
-//   - 风险开关须本人确认，不进备份，恢复与恢复默认都不改它；各项数值本身照常备份。
-//
+// DKAdjustRangeSettings.xm — 「扩展所有缩放与位移」风险开关：开启前按登记表确认范围，不进备份。
 
 #import "DKAdjustRange.h"
 #import "DKKeys.h"
@@ -77,7 +67,6 @@ static void DKAdjustConfirm(UIViewController *presenter, dispatch_block_t commit
     [presenter presentViewController:alert animated:YES completion:nil];
 }
 
-// 生效范围变了，让每个登记项按新范围重新应用。
 static void DKAdjustRefreshAll(void) {
     for (NSString *key in DKAdjustKeys()) {
         dispatch_block_t onChange = DKSettingsItemOnChange(DKSettingsBuildItem(key));

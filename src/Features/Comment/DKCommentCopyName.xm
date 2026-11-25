@@ -1,13 +1,4 @@
-//
-//  DKCommentCopyName.xm
-//  功能：复制评论移除用户名 —— 评论长按菜单「复制该评论」只复制评论内容，不带开头的「@用户名: 」。
-//
-//  实现：
-//   - 原生复制写进剪贴板的是「@昵称: 内容」（40.7.0 实测，冒号后一个空格）。原方法执行后，
-//     剪贴板确有本次写入、且以「@」+ 评论作者昵称 + 冒号开头时，去掉这段前缀再写回。
-//   - 昵称取 commentPageContext.params.selectdComment.author.nickname；昵称可能带空格，按全称比对。
-//   - 未开启、取不到昵称、或剪贴板内容不是这个格式时，保持原生结果。
-//
+// DKCommentCopyName.xm — 复制评论时去掉剪贴板开头的「@作者昵称: 」前缀。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

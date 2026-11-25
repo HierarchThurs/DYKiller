@@ -1,8 +1,4 @@
-//
-//  DKSearchIndex.h
-//  设置搜索的条目与打分：布局表全量（静态可达）与当前页 live 项合并成一张索引。
-//  只用 Foundation，可在没有 UI 的地方构建与查询。
-//
+// DKSearchIndex.h — 设置搜索的索引与打分（布局表全量 + 当前页 live 项）。
 
 #ifndef DKSearchIndex_h
 #define DKSearchIndex_h

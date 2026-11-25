@@ -1,10 +1,4 @@
-//
-//  DKDebugInspector.m
-//  DYKiller
-//
-//  全局扳手入口：独立高层级 window 承载调试按钮，点选页面元素后复用
-//  DKDebugCapture / DKDebugExport 生成导出包。
-//
+// DKDebugInspector.m — 全局扳手浮层：独立高层级 window 承载调试按钮并驱动调试导出。
 
 #import "DKDebugInspector.h"
 #import "DKKeys.h"
@@ -133,7 +127,7 @@ static NSDictionary *DKAudioStampedMediaSnapshot(double plannedSecond) {
     snapshot[@"plannedSecond"] = @(plannedSecond);
     snapshot[@"actualStartSecond"] = @(started);
     snapshot[@"actualEndSecond"] = @(DKAudioProbeCurrentCaptureSecond());
-    // 抖音的静音若是压系统输出音量，三个时刻的读数放在一起就能看出来。
+    // 抖音的静音若是压系统输出音量，三个时刻放在一起就能看出来。
     snapshot[@"outputVolume"] = DKAudioProbeSessionSnapshot()[@"outputVolume"] ?: @(-1);
     return snapshot;
 }

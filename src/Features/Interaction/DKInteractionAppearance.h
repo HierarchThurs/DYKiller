@@ -1,9 +1,4 @@
-//
-//  DKInteractionAppearance.h
-//  DYKiller
-//
-//  视频右侧互动按钮、头像与听音乐组件的外观定制。
-//
+// DKInteractionAppearance.h — 视频右侧互动按钮、头像与听音乐组件的外观定制入口。
 
 #ifndef DKInteractionAppearance_h
 #define DKInteractionAppearance_h

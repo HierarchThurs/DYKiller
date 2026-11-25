@@ -1,9 +1,4 @@
-//
-//  DKFriendCleanSettings.xm
-//  DYKiller
-//
-//  朋友页精简设置：三档单选改值后立即刷新，推荐卡片过滤开关从下次加载生效。
-//
+// DKFriendCleanSettings.xm — 朋友页精简设置：三档单选改值后立即刷新，推荐卡片过滤从下次加载生效。
 
 #import "DKFriendClean.h"
 #import "DKKeys.h"

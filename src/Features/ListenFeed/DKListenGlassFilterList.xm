@@ -1,10 +1,4 @@
-//
-//  DKListenGlassFilterList.xm
-//  DYKiller
-//
-//  听抖音分类列表页：返回圆钮与标题胶囊，列表铺到屏幕顶边并从玻璃下方滑过。
-//  列表没有依赖 contentOffset 为 0 的逻辑，顶部留白用 contentInset。
-//
+// DKListenGlassFilterList.xm — 听抖音分类列表页的顶部玻璃与列表上沿延伸。
 
 #import "DKListenGlass.h"
 #import "DouyinHeaders.h"

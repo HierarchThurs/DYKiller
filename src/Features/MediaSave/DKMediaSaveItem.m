@@ -1,3 +1,4 @@
+// DKMediaSaveItem.m — 保存单元与候选地址的最小模型实现。
 #import "DKMediaSaveItem.h"
 
 @implementation DKMediaCandidate

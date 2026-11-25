@@ -1,10 +1,4 @@
-//
-//  DKTabBarAppearance.h
-//  DYKiller
-//
-//  外观定制：底栏样式（默认 / 单图标 / 图标+文字）、拍摄按钮（默认 / 新图标 / 新双色图标 / 自定义图片）
-//  与底栏文字。悬浮玻璃底栏与抖音原生底栏共用这里的取值。
-//
+// DKTabBarAppearance.h — 外观定制取值：底栏样式、拍摄按钮、底栏文字，玻璃底栏与原生底栏共用。
 
 #ifndef DKTabBarAppearance_h
 #define DKTabBarAppearance_h

@@ -1,3 +1,5 @@
+// DKPromptView.m — 提示卡片布局、材质与按钮交互的实现。
+
 #import "DKPromptView.h"
 #import "DKGlassFlexView.h"
 #import "DKGlassGuard.h"

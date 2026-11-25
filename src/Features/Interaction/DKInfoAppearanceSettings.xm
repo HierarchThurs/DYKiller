@@ -1,7 +1,4 @@
-//
-//  DKInfoAppearanceSettings.xm
-//  视频左下昵称与文案区域的外观设置。
-//
+// DKInfoAppearanceSettings.xm — 视频左下昵称与文案区域的外观设置项。
 
 #import "DKInfoAppearance.h"
 #import "DKKeys.h"

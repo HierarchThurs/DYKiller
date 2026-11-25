@@ -1,10 +1,4 @@
-//
-//  DKChatInputLayout.h
-//  DYKiller
-//
-//  聊天输入区的悬浮几何：行内槽位（左右圆钮 + 胶囊）的纯计算、按原生左右分组取按钮、
-//  输入框文字区的 contentInset、收起态输入行的下沉。同步入口 DKChatInputSync（声明在 DKChatInput.h）也在本模块实现。
-//
+// DKChatInputLayout.h — 聊天输入区悬浮布局：行内槽位纯计算、文字区 inset 与收起态下沉的契约。
 
 #ifndef DKChatInputLayout_h
 #define DKChatInputLayout_h

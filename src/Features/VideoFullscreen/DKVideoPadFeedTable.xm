@@ -1,4 +1,4 @@
-// iPad 推荐页在计算整页行高前准备视频表，覆盖评论分栏与旋转引起的重建。
+// DKVideoPadFeedTable.xm — iPad 推荐页在计算整页行高前准备视频表，覆盖评论分栏与旋转引起的重建。
 
 #import "DouyinHeaders.h"
 #import "DKVideoFeedTable.h"

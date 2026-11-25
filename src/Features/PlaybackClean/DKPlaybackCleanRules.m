@@ -1,12 +1,4 @@
-//
-//  DKPlaybackCleanRules.m
-//  DYKiller
-//
-//  识别口径（40.7.0 实机，见 docs/playback-clean.md）：
-//   - 整行项按元素类判定；锚点、模板底栏、抖音精选、私信回复栏再按元素自带的标识区分。
-//   - 标签元素的三个子视图取元素自己的属性；好友推荐是关系标签里只剩好友推荐视图可见的形态。
-//   - 昵称右侧标签取作者元素标签管理器的已激活组件及其 tagView。
-//
+// DKPlaybackCleanRules.m — 播放页元素的识别：整行按元素类及业务标识区分，标签子视图取元素属性，昵称右侧标签取标签管理器已激活组件。
 
 #import "DKPlaybackCleanRules.h"
 #import "DKKeys.h"
@@ -106,7 +98,6 @@ static NSString *DKCleanAnchorKey(UIView *row) {
     return name ? map[name] : nil;
 }
 
-// 底部模板栏：元素 identifier。
 static NSString *DKCleanTemplateBarKey(id element) {
     static NSDictionary<NSString *, NSString *> *map;
     static dispatch_once_t once;

@@ -1,4 +1,4 @@
-// 搜索页精简：中间页区块配置规则、Hook 安装与诊断。
+// DKSearchClean.h — 搜索页精简：中间页区块配置规则、Hook 安装与诊断。
 #import <Foundation/Foundation.h>
 
 #ifdef __cplusplus

@@ -1,3 +1,5 @@
+// DKPromptPresenter.m — 提示的窗口场景 presenter：队列驱动、卡片挂载、几何与外观刷新。
+
 #import "DKPromptInternal.h"
 #import "DKPromptQueue.h"
 #import "DKPromptView.h"
@@ -51,7 +53,7 @@ static void DKPromptClose(DKPromptSession *session, DKPromptDismissReason reason
     if (callback) callback(reason);
 }
 
-// 窗口中的透明尺寸观察视图；卡片独立挂在窗口上，保持既有玻璃层级。
+// 窗口内的透明尺寸观察视图；卡片独立挂在窗口上，保持既有玻璃层级。
 @interface DKPromptWindowObserver : UIView
 @property (nonatomic, copy) dispatch_block_t onLayout;
 @end
@@ -145,7 +147,7 @@ static void DKPromptClose(DKPromptSession *session, DKPromptDismissReason reason
         self.view = [DKPromptView new];
         self.view.onAction = ^(NSString *identifier) { [weakSelf invoke:identifier]; };
         self.view.onInteraction = ^(BOOL active) {
-            // 放开按钮后留到当前 UI 事件处理完成再恢复调度，避免先换卡片再分发点击。
+            // 留到当前 UI 事件处理完成后再恢复调度，避免先换卡片再分发点击。
             if (active) {
                 [weakSelf.queue setInteracting:YES atTime:CACurrentMediaTime()];
                 [weakSelf.timer invalidate];
@@ -319,7 +321,7 @@ static void DKPromptClose(DKPromptSession *session, DKPromptDismissReason reason
         DKPromptClose(session, DKPromptDismissSceneDisconnected);
         return;
     }
-    // 更早提交的无场景会话先绑定，保持首次接收顺序。
+    // 无场景会话按提交先后绑定，保持首次接收顺序。
     if (_unbound.count) {
         NSArray *pending = [_unbound copy];
         [_unbound removeAllObjects];

@@ -1,10 +1,4 @@
-//
-//  DKAdjustRange.h
-//  DYKiller
-//
-//  缩放与位移类设置的取值范围登记表。常规范围按抖音界面的最佳显示效果设定；
-//  「扩展所有缩放与位移」开启后，各项按种类放宽到扩展范围。功能取值与设置滑条共用这一张表。
-//
+// DKAdjustRange.h — 缩放与位移类设置的取值范围登记表（常规范围与扩展范围共用同一份定义）。
 
 #ifndef DKAdjustRange_h
 #define DKAdjustRange_h
@@ -28,7 +22,6 @@ extern "C" {
 
 #pragma mark - 功能取值
 
-/// 「扩展所有缩放与位移」是否开启。
 BOOL DKAdjustRangeExtended(void);
 
 /// 该项当前生效的值：存值（未设置取默认值）钳到当前生效范围。未登记的键返回 0。

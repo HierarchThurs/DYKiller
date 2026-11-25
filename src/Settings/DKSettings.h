@@ -1,10 +1,4 @@
-//
-//  DKSettings.h
-//  设置菜单的对外 API：功能按设置键登记自己的那一行（标题、取值、交互）。
-//  这一行在哪个子页、哪个分区、排第几、用什么图标、依赖哪个前置项，统一由 DKSettingsLayout.m 决定。
-//  每一行存了什么由项上的值声明说明，备份工具据此导出与恢复：标准工厂建出的项自带声明，
-//  DKMakeAction 自管存储的项用 DKSettingsWithValues 声明，或用 DKSettingsWithoutBackup 排除。
-//
+// DKSettings.h — 设置菜单对外 API：登记、工厂、落盘值声明与子页构建。
 
 #ifndef DKSettings_h
 #define DKSettings_h

@@ -1,4 +1,4 @@
-// 搜索输入控件与玻璃材质，低系统使用系统模糊。
+// DKSearchControls.m — 搜索输入控件与玻璃材质（低系统回落到系统模糊）。
 #import "DKSearchViews.h"
 #import <QuartzCore/QuartzCore.h>
 static const NSTimeInterval kDKSearchContentFade = 0.20;

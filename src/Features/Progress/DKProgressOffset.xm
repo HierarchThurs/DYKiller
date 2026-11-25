@@ -1,22 +1,4 @@
-//
-//  DKProgressOffset.xm
-//  DYKiller
-//
-//  功能：进度条上移、图片指示器上移。
-//
-//  实现：
-//   - 进度条：feed 布局策略按「容器高 − posAdjustY + sliderYOffset」算常态 / 唤醒 frame 的底边，拖动手势区也按常态 frame 换算。
-//     Hook posAdjustY 加上上移量，抖音按新位置写 frame、判手势，时长读数随进度条 frame 摆放；底部背景只用 sliderYOffset，留在原位。
-//     本次加上的量记在策略的 edc 上（与总控共用），实测底边时扣掉。
-//     改值后对已见进度条的状态机 reapplyCurrentStateAppearance 重新取 frame，当前视频即时生效。
-//   - 图片指示器：AWEStoryProgressContainerView 由 Masonry 约束在左侧栈下方，在播放交互层内叠 transform 上移，
-//     点按与拖动换图随之移动。清屏页里的剧集分段条由清屏让位管理，这里不处理。
-//   - 「位置同图片指示器」：两者都按线条底边到交互层底边的原生距离实测——进度条只取常态 / 唤醒态（两态底边相同）并扣掉
-//     本插件的上移，图片指示器取不含 transform 的位置并扣掉底部栈导流条的高度；结果存本机、不进备份。
-//     两者最终底边取整后重合时提示。
-//   - 左下昵称文案与右侧互动区不跟随。
-//   - 设置项登记在本文件 %ctor，布局见 DKSettingsLayout.m「外观定制 › 视频播放」。
-//
+// DKProgressOffset.xm — 进度条与图片指示器的整体上移，并测量两者原生底边用于对齐提示。
 
 #import "DKProgressOffset.h"
 #import <objc/runtime.h>
@@ -32,7 +14,7 @@
 static const long long DKProgressStateStable = 1;  // 状态机常态
 static const long long DKProgressStateWakeup = 2;  // 状态机唤醒态（暂停、拖动）
 
-// 记在进度条的 edc 上：抖音最近一次取 posAdjustY 时本插件加上的量。
+// 关联在 edc 上的本次上移增量。
 static const void *DKProgressOffsetAppliedKey = &DKProgressOffsetAppliedKey;
 static NSHashTable<UIView *> *gDKProgressOffsetContainers;
 static NSHashTable<UIView *> *gDKStoryIndicators;
@@ -71,7 +53,7 @@ static AWEDProgressStateChangeContainer *DKProgressOffsetStateOf(AWEDProgressCor
     return [core respondsToSelector:@selector(stateChangeContainer)] ? [core stateChangeContainer] : nil;
 }
 
-// 抖音最近一次取 posAdjustY 时加上的量；未经 feed 布局策略取过时为 nil。
+// 最近一次 posAdjustY 施加的上移量；未经 feed 布局策略时为 nil。
 static NSNumber *DKProgressOffsetApplied(AWEDProgressCoreContainer *core) {
     AWEArchEventDataController *edc = [core respondsToSelector:@selector(edc)] ? [core edc] : nil;
     return edc ? objc_getAssociatedObject(edc, DKProgressOffsetAppliedKey) : nil;
@@ -82,7 +64,7 @@ static long long DKProgressOffsetState(AWEDProgressCoreContainer *core) {
     return [state respondsToSelector:@selector(currentState)] ? [state currentState] : 0;
 }
 
-// 进度条底边到交互层底边的原生距离。初始 frame 的底边与常态不同，只在常态 / 唤醒态取。
+// 测量进度条底边到交互层底边的原生距离（仅在常态/唤醒态采样）。
 static BOOL DKProgressOffsetMeasureBar(UIView *container, CGFloat *out) {
     AWEFeedProgressSlider *slider = DKProgressOffsetSliderIn(container);
     AWEDProgressCoreContainer *core = DKProgressOffsetCore(slider);
@@ -121,7 +103,7 @@ static UIView *DKStoryIndicatorBottomStack(UIView *parent) {
     return nil;
 }
 
-// 图片指示器线条底边到交互层底边的原生距离：取不含 transform 的位置，扣掉底部栈导流条的高度。
+// 测量图片指示器不含 transform 的原生底边距离（扣除底部栈高度）。
 static BOOL DKStoryIndicatorMeasure(AWEStoryProgressContainerView *view, CGFloat *out) {
     UIView *parent = view.superview;
     if (!parent || view.hidden || view.alpha < 0.01
@@ -139,6 +121,7 @@ static void DKStoryIndicatorApply(UIView *view) {
 }
 
 void DKStoryIndicatorLayout(UIView *view) {
+    // 只处理播放交互层实例：清屏页与别处的分段条不叠 transform。
     if (!DKPlayInteractionControllerForView(view) || DKPlaybackOverlayIsPureControl(view)) return;
     if (!gDKStoryIndicators) gDKStoryIndicators = [NSHashTable weakObjectsHashTable];
     [gDKStoryIndicators addObject:view];
@@ -155,7 +138,7 @@ static void DKStoryIndicatorRefresh(void) {
 
 #pragma mark - 位置同图片指示器
 
-// 按已见视图补测一次，再比较两者的最终底边：进度条上移取整后等于「指示器原生底边 + 指示器上移 − 进度条原生底边」即重合。
+// 刷新已见视图的原生底边基准，用于判断进度条与图片指示器底边是否重合。
 static void DKProgressOffsetRefreshBases(void) {
     CGFloat base = 0;
     for (UIView *container in gDKProgressOffsetContainers.allObjects) {
@@ -234,6 +217,7 @@ NSString *DKProgressOffsetStatus(void) {
 %hook AWEDProgressLayoutFeedStrategy
 
 - (double)posAdjustY {
+    // 在布局策略这一处施加：拖动区与时长读数都读它的结果，随之自动跟随；施加量记到 edc 供测量时扣回。
     CGFloat offset = DKAdjustValue(DKKeyProgressOffset);
     AWEArchEventDataController *edc = [self respondsToSelector:@selector(edc)] ? [self edc] : nil;
     if (edc) objc_setAssociatedObject(edc, DKProgressOffsetAppliedKey, @(offset), OBJC_ASSOCIATION_RETAIN_NONATOMIC);

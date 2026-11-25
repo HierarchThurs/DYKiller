@@ -1,10 +1,4 @@
-//
-//  DKIconCropper.h
-//  DYKiller
-//
-//  圆形图标裁剪页：拖动/缩放取景，产出一枚圆形 alpha 已烘进图内的方形 PNG 源图。
-//  纯 UIKit，不依赖抖音任何类。
-//
+// DKIconCropper.h — 圆形图标裁剪页：拖动缩放取景，产出 alpha 已烘焙的方形源图。
 
 #ifndef DKIconCropper_h
 #define DKIconCropper_h

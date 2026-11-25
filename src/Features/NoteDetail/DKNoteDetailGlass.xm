@@ -1,12 +1,4 @@
-//
-//  DKNoteDetailGlass.xm
-//  DYKiller
-//
-//  图文详情页 Compose 顶栏与底栏的液态玻璃。
-//   - 两条栏是 Compose + DanceUI 渲染，元素是渲染视图的直接子视图，按类型与顺序识别。
-//   - 玻璃垫在 Compose 视图下方，元素只用 transform 移位，栏底色清除后内容从栏下滚过。
-//   - Compose 按原生布局坐标判定点击，整块玻璃的触摸在读坐标时换算到对应元素的中心。
-//
+// DKNoteDetailGlass.xm — 图文详情页 Compose 顶栏与底栏的液态玻璃，元素按类型与顺序识别。
 
 #import "DKChatGlassStore.h"
 #import "DKComposeTouchRemap.h"
@@ -34,6 +26,8 @@ static Class gDKNoteGraphicsClass;
 static Class gDKNoteInputClass;
 static NSHashTable<UIView *> *gDKNoteRenderViews;
 
+// 玻璃垫在 Compose 视图下方，元素只用 transform 移位，栏底色清除后内容从栏下滚过；
+// Compose 按原生布局坐标判定点击，整块玻璃的触摸在读取坐标时换算到对应元素中心。
 static UIView *DKNoteBarForRenderView(UIView *renderView) {
     for (UIView *node = renderView.superview; node; node = node.superview) {
         if ([node isKindOfClass:gDKNoteTopBarClass] || [node isKindOfClass:gDKNoteBottomBarClass]) return node;

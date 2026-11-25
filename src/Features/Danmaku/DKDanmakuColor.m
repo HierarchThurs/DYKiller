@@ -1,3 +1,4 @@
+// DKDanmakuColor.m — 弹幕正文与点赞信息着色的状态记录、配色生成与可复位恢复。
 #import "DKDanmakuColor.h"
 #import "DKColorScheme.h"
 #import "DKColorHex.h"

@@ -1,4 +1,4 @@
-// 作品和搜索模型构建后阻断明确广告；原生错误参数保持透传。
+// DKAdModelFilter.xm — 作品和搜索模型构建后阻断明确广告；原生错误参数保持透传。
 #import "DKContentFilter.h"
 #import "DouyinHeaders.h"
 

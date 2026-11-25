@@ -1,3 +1,4 @@
+// DKNoteSegmentedOverflow.xm — 分页吸顶时让正文与评论列表在顶栏玻璃下方继续滚动（关闭裁剪并抬高层级）。
 #import "DKNoteDetailGlassShared.h"
 #import "DKViewAdjust.h"
 

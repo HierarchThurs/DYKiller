@@ -1,7 +1,4 @@
-//
-//  DKTopBarGlassMetrics.m
-//  DYKiller
-//
+// DKTopBarGlassMetrics.m — 顶栏玻璃几何计算：圆钮在两侧固定，胶囊按频道内容收缩后在容器内居中。
 
 #import "DKTopBarGlassMetrics.h"
 

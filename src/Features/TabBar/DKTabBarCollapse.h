@@ -1,9 +1,4 @@
-//
-//  DKTabBarCollapse.h
-//  DYKiller
-//
-//  底栏动态收缩：上滑收成系统圆键，下滑或点圆键展开。胶囊、圆键与形变都由 UIKit 完成。
-//
+// DKTabBarCollapse.h — 底栏动态收缩：上滑收成系统圆键，下滑或点击展开。
 
 #ifndef DKTabBarCollapse_h
 #define DKTabBarCollapse_h

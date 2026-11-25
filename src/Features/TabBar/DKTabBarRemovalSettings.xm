@@ -1,7 +1,4 @@
-//
-//  DKTabBarRemovalSettings.xm
-//  功能：底栏项目移除 —— 设置主页入口，以及逐项勾选的子页面。
-//
+// DKTabBarRemovalSettings.xm — 底栏项目移除的设置入口与逐项勾选子页。
 
 #import "DKTabBarRemoval.h"
 #import "DouyinHeaders.h"

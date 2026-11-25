@@ -1,3 +1,4 @@
+// DKMediaSaveRuntime.m — 方法签名核对与按类名前缀定位控制器。
 #import "DKMediaSaveRuntime.h"
 #import "DKMediaLibrary.h"
 #import "DKPrompt.h"

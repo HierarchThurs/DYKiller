@@ -1,4 +1,4 @@
-// 搜索框相机入口：隐藏保留命中，移除交由原生显示许可收拢布局。
+// DKSearchCameraHooks.xm — 搜索框相机入口：隐藏保留命中，移除交由原生显示许可收拢布局。
 #import "DKSearchClean.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

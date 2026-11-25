@@ -1,3 +1,5 @@
+// DKInteractionIconHooks.xm — 在原生图标写入点把图片换成自定义图，并保留原生图供关闭或主题切换时还原。
+
 #import "DKInteractionIcons.h"
 #import "DKInteractionIconAssets.h"
 #import "DKUtils.h"

@@ -1,4 +1,4 @@
-// 作品长按面板：按开关加入无水印保存项；与原生「保存至相册」重叠时移除原生项，插件项放在原生项的位置。
+// DKFeedLongPressSave.xm — 作品长按面板：按开关加入无水印保存项，并与原生「保存至相册」去重。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
 #import "DKSettings.h"

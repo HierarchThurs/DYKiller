@@ -1,4 +1,4 @@
-// 评论区保存：长按面板的「保存到相册」改由插件保存图片 / 实况 / 视频评论；原生评论下载去水印。
+// DKCommentMediaSave.xm — 评论区保存：长按面板的「保存到相册」改由插件保存图片 / 实况 / 视频评论，原生评论下载去水印。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
 #import "DKSettings.h"

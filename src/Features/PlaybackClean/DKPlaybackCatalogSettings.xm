@@ -1,4 +1,4 @@
-// 播放页动态目录：区域统一档位、按分组展示的已收录类型，以及自定义名称。
+// DKPlaybackCatalogSettings.xm — 播放页动态目录的设置页：区域统一档位、按分组展示的已收录类型，以及自定义名称。
 #import "DKPlaybackCatalog.h"
 #import "DKPlaybackClean.h"
 #import "DKKeys.h"
@@ -22,7 +22,7 @@ static void DKCatalogSetIcon(AWESettingItemModel *item, NSString *icon) {
     if (item && icon.length) item.svgIconImageName = icon;
 }
 
-/// 分区标题为空的分组（底部相关栏目）沿用原来的「已收录类型」标题。
+// 标题为空的分组使用默认分区名「已收录类型」。
 static NSString *DKCatalogSectionTitle(NSDictionary *group) {
     NSString *title = [group[@"title"] isKindOfClass:NSString.class] ? group[@"title"] : @"";
     return title.length ? title : @"已收录类型";

@@ -1,4 +1,4 @@
-// 聊天页顶栏：材质同步与设置变化后的原生重排。
+// DKChatTopBar.h — 聊天页顶栏的材质同步、顶部区域让位与设置变化后的原生重排入口。
 #ifndef DKChatTopBar_h
 #define DKChatTopBar_h
 #import <UIKit/UIKit.h>

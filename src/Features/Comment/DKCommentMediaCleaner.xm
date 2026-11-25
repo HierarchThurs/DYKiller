@@ -1,7 +1,4 @@
-//
-//  DKCommentMediaCleaner.xm
-//  功能：清理评论图片大图页底栏、返回键与渐变，并让图片在完整窗口内按原比例居中显示。
-//
+// DKCommentMediaCleaner.xm — 评论图片大图页的底栏/返回键/渐隐清理与整窗等比居中显示。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

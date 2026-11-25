@@ -1,4 +1,5 @@
-// 普通聊天顶栏精简，按钮和标题通过原生 provider 退出布局。
+// DKChatTopClean.xm — 普通聊天顶栏精简：按钮与标题经原生 provider 退出布局，圆点缺口同步还原。
+
 #import "DKChatTopBar.h"
 #import "DKChatInput.h"
 #import "DKKeys.h"

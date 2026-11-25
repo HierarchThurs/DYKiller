@@ -1,16 +1,4 @@
-//
-//  DKGlassPadElements.xm
-//  iPad 紧凑底栏：玻璃组的位置（默认 / 左端 / 右端）与两侧元素按钮（连播 / 弹幕 / 倍速等）的液态玻璃。
-//
-//  元素按钮（AWETabBarElementButton）的图标、文字、选中与折叠态全部由抖音绘制，这里只做三件事：
-//  · 分段：相邻的纯图标按钮合成一个胶囊，带文字的按钮各自成胶囊，单个纯图标为圆；
-//  · 落位：按位置设置重排容器与按钮原点，宽度保持抖音按当前文案算出的值；
-//  · 材质：玻璃垫在容器下方，按钮自带的半透明底色在玻璃期间置透明。
-//
-//  写入点（40.7.0 iPad 实测，见 docs/ipad-tabbar-position.md）：容器 frame 由底栏 layoutSubviews 写入，
-//  scrollView 与按钮 frame 由容器 p_refreshLayout 写入。容器 frame 在写入点换成方案值，避免每轮布局
-//  原生值与方案值来回切换引起容器重排；容器内部在 p_refreshLayout 之后按方案补写。
-//
+// DKGlassPadElements.xm — iPad 玻璃底栏位置与两侧元素按钮的液态玻璃布局。
 
 #import "DKGlassPadElements.h"
 #import "DKGlassTabBar.h"
@@ -30,11 +18,11 @@ typedef NS_ENUM(NSInteger, DKPadBarPosition) {
     DKPadBarPositionRight = 2,
 };
 
-// 合并胶囊里相邻图标的间距：HIG 最小触控尺寸。
+// 合并图标胶囊内相邻按钮步距。
 static const CGFloat kDKPadIconPitch = 44.0;
-// 相邻两块玻璃、玻璃组与按钮之间的间距；与胶囊到拍摄圆键的间距一致。
+// 玻璃分段间距（与胶囊到拍摄圆键一致）。
 static const CGFloat kDKPadSegmentGap = 12.0;
-// 贴边距下限：原生两侧容器距屏幕边缘的距离（40.7.0 实测）。
+// 贴边最小边距。
 static const CGFloat kDKPadMinEdgeMargin = 16.0;
 
 static char kDKPadContainerFrameKey;   // 容器在底栏内的方案 frame
@@ -231,8 +219,7 @@ static BOOL DKPadRectChanged(CGRect a, CGRect b) {
         || fabs(a.size.width - b.size.width) > 0.25 || fabs(a.size.height - b.size.height) > 0.25;
 }
 
-// 容器内部：scrollView 铺满容器，按钮按方案原点落位、宽高保持原生。原生宽度与方案不符
-// （文案变化）或出现方案外的按钮时，请底栏重算一轮。
+// 同步容器内 scrollView 与按钮原点；宽度或可见列表变化时请求底栏重算。
 static void DKPadApplyInner(AWETabBarElementContainerView *container) {
     if (!objc_getAssociatedObject(container, &kDKPadContainerFrameKey)) return;
     gPadInnerApplyCount++;

@@ -1,4 +1,4 @@
-// 媒体保存入口共用的运行时工具：签名核对、按类名前缀找控制器。
+// DKMediaSaveRuntime.h — 媒体保存入口共用的运行时工具：签名核对与按类名前缀找控制器。
 #ifndef DKMediaSaveRuntime_h
 #define DKMediaSaveRuntime_h
 

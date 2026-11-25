@@ -1,7 +1,4 @@
-//
-//  DKSettingsMigration.m
-//  已改为三档单选的旧开关：旧键为开且新键未写过时，新键记为「移除」（2），随后删掉旧键。
-//
+// DKSettingsMigration.m — 旧布尔开关向三档单选模式键的一次性存储迁移。
 
 #import <Foundation/Foundation.h>
 #import "DKKeys.h"

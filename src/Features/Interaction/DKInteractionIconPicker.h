@@ -1,3 +1,5 @@
+// DKInteractionIconPicker.h — 自定义互动图标的选图入口。
+
 #ifndef DKInteractionIconPicker_h
 #define DKInteractionIconPicker_h
 #import <UIKit/UIKit.h>

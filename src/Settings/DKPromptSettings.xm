@@ -1,8 +1,10 @@
+// DKPromptSettings.xm — 通用提示面板的共用材质设置项。
+
 #import "DKSettings.h"
 #import "DKKeys.h"
 #import "DKPromptInternal.h"
 
-// 所有通用提示会话共用材质；存值由现有的开关与清透两个键提供。
+// 材质存值由开关键与清透键两个 BOOL 共同表示，各业务共用同一份。
 %ctor {
     DKSettingsRegister(DKKeyMediaSaveGlass, ^AWESettingItemModel *{
         return DKSettingsWithInfo(

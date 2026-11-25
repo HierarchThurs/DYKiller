@@ -1,4 +1,4 @@
-// iPad 竖屏评论玻璃的背景遮罩管理，保留原生遮罩的透明度与触摸行为。
+// DKCommentPadBackdrop.m — iPad 竖屏评论玻璃的背景遮罩管理，保留原生遮罩的透明度与触摸行为。
 #import "DKCommentPadBackdrop.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"

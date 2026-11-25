@@ -1,18 +1,4 @@
-//
-//  DKTopBarEntrance.xm
-//  功能：顶栏入口 —— 左侧栏入口（≡）与搜索图标的隐藏 / 移除。
-//
-//  实现：
-//   - 槽位是 AWEHPTopBarCTAItemView，按子树里的 AWELeftSideBarEntranceView /
-//     AWEHPDiscoverFeedEntranceView 判定是哪个入口。
-//   - 隐藏：槽位 layer 挂一个全透明 mask，入口连同红点都不绘制；命中测试不受 mask 影响，点击照常。
-//     槽位自身的 hitTest 在 customView 隐藏或近乎透明时返回 nil，故不改 hidden / alpha。
-//   - 移除：在隐藏的基础上让槽位 hitTest 返回 nil，触摸交给下层视图。
-//   - layoutSubviews / didMoveToWindow 时按当前设置挂上或摘掉自己的 mask，从设置页返回首页即生效。
-//   - 评论区打开时的搜索图标副本由 AWEHPTopBarSearchEntranceController 配置，跟随搜索图标设置：
-//     隐藏同样挂全透明 mask；移除另关掉副本的交互，触摸交给下层视图。显示时按顶栏透明度淡出，
-//     一个 mask 只由这里管理。顶栏液态玻璃开启时，副本垫同样的圆钮（DKTopBarGlass.xm）。
-//
+// DKTopBarEntrance.xm — 顶栏入口（左侧栏 ≡ 与搜索图标）的隐藏/移除，并同步评论区搜索图标副本。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -37,6 +23,7 @@ typedef NS_ENUM(NSInteger, DKTopBarEntranceMode) {
 static char kDKEntranceKindKey;
 static char kDKEntranceInteractionKey;
 
+// 隐藏用全透明 mask（不改 hidden/alpha，保留点击命中）；移除才额外在 hitTest 或副本交互上禁用点击。
 // 槽位子树只有两三层，按类名找入口视图。
 static DKTopBarEntranceKind DKEntranceKindInView(UIView *view, NSInteger depth) {
     for (UIView *sub in view.subviews) {

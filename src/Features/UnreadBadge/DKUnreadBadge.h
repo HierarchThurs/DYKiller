@@ -1,9 +1,4 @@
-//
-//  DKUnreadBadge.h
-//  DYKiller
-//
-//  未读红点：移除底栏按钮、首页顶栏频道、左侧栏（≡ 入口与侧边栏面板）的红点。
-//
+// DKUnreadBadge.h — 未读红点：移除底栏按钮、首页顶栏频道、左侧栏（≡ 入口与侧边栏面板）的红点。
 
 #ifndef DKUnreadBadge_h
 #define DKUnreadBadge_h

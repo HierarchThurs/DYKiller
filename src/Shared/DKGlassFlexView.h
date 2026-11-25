@@ -1,10 +1,4 @@
-//
-//  DKGlassFlexView.h
-//  带触摸源重定向的液态玻璃视图。
-//
-//  玻璃垫在业务内容下方且不参与 hit-test；通过 UIKit 的 flex 触摸源方法，
-//  将 interactive 玻璃的反馈区域指向真正接收触摸的槽位及其子树。
-//
+// DKGlassFlexView.h — 带触摸源重定向的液态玻璃视图（玻璃垫在内容下方且不参与 hit-test）。
 
 #ifndef DKGlassFlexView_h
 #define DKGlassFlexView_h

@@ -1,6 +1,4 @@
-//
-//  DKSearchReveal.m
-//
+// DKSearchReveal.m — 搜索结果的页面路径记录、跨页补齐与目标行定位实现。
 
 #import "DKSearchReveal.h"
 #import "DKSearchIndex.h"
@@ -9,7 +7,6 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 
-// 闪现时长与几何。
 static const NSTimeInterval kDKSearchFlashIn = 0.12;
 static const NSTimeInterval kDKSearchFlashHold = 0.90;
 static const NSTimeInterval kDKSearchFlashOut = 0.50;
@@ -168,7 +165,6 @@ void DKSearchRevealTarget(UIViewController *from, DKSearchEntry *entry) {
         break;
     }
 
-    // 就在当前页：直接滚到该行。
     if (!isPageEntry) {
         NSIndexPath *inPlace = DKSearchIndexPathForIdentifier(from, identifier);
         if (inPlace) {

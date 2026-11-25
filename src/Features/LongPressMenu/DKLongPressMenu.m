@@ -1,7 +1,4 @@
-//
-//  DKLongPressMenu.m
-//  长按菜单：菜单项目录、移除开关键、宫格列数、分组复制与诊断摘要。
-//
+// DKLongPressMenu.m — 菜单项目录、移除开关键、宫格列数、分组复制与诊断摘要。
 
 #import "DKLongPressMenu.h"
 #import "DouyinHeaders.h"

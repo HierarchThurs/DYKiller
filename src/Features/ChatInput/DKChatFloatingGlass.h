@@ -1,11 +1,4 @@
-//
-//  DKChatFloatingGlass.h
-//  DYKiller
-//
-//  聊天页浮动层的玻璃：表情提示条的每个芯片一块胶囊玻璃，最近照片条每张照片一块玻璃卡，
-//  消息列表底部的回到最新 / 新消息提示一块同形玻璃。
-//  三者都是输入页之外的兄弟层，各自持有仓库，随宿主的布局、样式与进入窗口回调同步。
-//
+// DKChatFloatingGlass.h — 聊天页浮动层的玻璃：表情提示芯片、最近照片条与列表底部提示。
 
 #ifndef DKChatFloatingGlass_h
 #define DKChatFloatingGlass_h

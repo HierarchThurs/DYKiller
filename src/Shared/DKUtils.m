@@ -1,7 +1,4 @@
-//
-//  DKUtils.m
-//  作为普通 .m 编译一次、被各功能文件链接复用。
-//
+// DKUtils.m — 偏好读取、控制器查找、玻璃染色与文字改色的共享工具实现。
 
 #import "DKUtils.h"
 #import "DKGlassGuard.h"
@@ -84,8 +81,7 @@ BOOL DKColorIsOpaqueBlack(UIColor *color) {
 
 #pragma mark - 液态玻璃染色
 
-// 深色档的黑色染色强度：实测评论面板亮度比 0.90、底栏 platter 中位亮度 136.6 → 99.8，
-// 两处都明确是深色玻璃且背后细节完整。
+// 深色档黑色染色强度，兼顾深色玻璃辨识度与背景细节透出。
 static const CGFloat kDKGlassDarkTintAlpha = 0.30;
 
 UIColor *DKGlassTintForStyle(UIUserInterfaceStyle style) {
@@ -95,13 +91,11 @@ UIColor *DKGlassTintForStyle(UIUserInterfaceStyle style) {
 
 #pragma mark - 玻璃上的文字
 
-// 黑系判据的两个阈值：抖音标题色 #161823 明度 0.137、饱和度 0.37；
-// 同处的蓝色 #04498D 明度 0.553、粉色 #FE2C55 明度 0.996，按明度就能分开。
+// 黑系文字判定阈值：按明度与饱和度区分近黑标题色（如 #161823）与高明度彩色文字。
 static const CGFloat kDKGlassInkBrightness = 0.35;
 static const CGFloat kDKGlassInkSaturation = 0.50;
 
-// 遍历深度：通知横幅最深处是白槽 → 栈 → CommonView → 容器 → 栈 → 栈 → 标题项 → 文字，
-// 展开态还会更深，留出余量。
+// 遍历深度上限（覆盖通知横幅展开态的嵌套栈层级）。
 static const NSUInteger kDKGlassInkDepth = 10;
 
 static char kDKInkOriginalKey;

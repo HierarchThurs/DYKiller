@@ -1,9 +1,5 @@
-//
-//  DKShareTipsGlass.xm
-//  分享成功提示液态玻璃：把「已私信给 xxx」那张白卡片换成系统液态玻璃。
-//  头像不接管；黑系文字按材质与系统深浅改色，彩色文字不动。
-//  与分享面板共用材质设置（DYKillerSharePanelGlass / DYKillerSharePanelGlassClear）。
-//
+// DKShareTipsGlass.xm — 分享成功提示卡片（AWEIMBottomShareTipsView）的液态玻璃替换，共用分享面板材质设置。
+// 不接管头像；黑系文字按材质与系统深浅改色，彩色文字保持原生。
 
 #import "DouyinHeaders.h"
 #import "DKGlassFlexView.h"

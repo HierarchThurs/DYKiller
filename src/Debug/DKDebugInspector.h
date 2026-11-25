@@ -1,7 +1,4 @@
-//
-//  DKDebugInspector.h
-//  DYKiller
-//
+// DKDebugInspector.h — 全局扳手浮层的安装与刷新入口。
 
 #ifndef DKDebugInspector_h
 #define DKDebugInspector_h

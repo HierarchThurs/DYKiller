@@ -1,8 +1,4 @@
-//
-//  DKSettingsLayout.h
-//  设置页结构表：页面、分区、行序、图标与前置关系的唯一来源。
-//  与 docs/settings-preview.html 脚本开头的数据段（MAIN / ICON_OF / REQUIRES / BLOCKED_BY）一一对应。
-//
+// DKSettingsLayout.h — 设置页结构表：分区、行序、图标、前置依赖与阻断关系的唯一来源。
 
 #ifndef DKSettingsLayout_h
 #define DKSettingsLayout_h

@@ -1,9 +1,4 @@
-//
-//  DKProfileCleanSettings.xm
-//  DYKiller
-//
-//  个人主页精简设置：三档单选与分页移除开关，改值后立即刷新所属部分。
-//
+// DKProfileCleanSettings.xm — 个人主页精简的设置项：三档单选与分页移除开关，改值后立即刷新所属部分。
 
 #import "DKProfileClean.h"
 #import "DKKeys.h"

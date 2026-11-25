@@ -1,4 +1,4 @@
-// 内置互动图标：24×24 网格、圆角线条及激活态渐变。
+// DKInteractionIconDraw.m — 内置互动图标：24×24 网格、圆角线条及激活态渐变。
 #import "DKInteractionIconDraw.h"
 #import "DKTabBarIconDraw.h"
 

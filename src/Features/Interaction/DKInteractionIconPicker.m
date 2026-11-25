@@ -1,3 +1,5 @@
+// DKInteractionIconPicker.m — 从系统相册选图并导入为互动图标。
+
 #import "DKInteractionIconPicker.h"
 #import "DKInteractionIconAssets.h"
 #import "DKInteractionIcons.h"

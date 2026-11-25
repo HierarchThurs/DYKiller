@@ -1,3 +1,5 @@
+// DKInteractionIconAssets.h — 互动图标的落盘图片、缓存与按槽位取图（内置或自定义）。
+
 #ifndef DKInteractionIconAssets_h
 #define DKInteractionIconAssets_h
 #import <UIKit/UIKit.h>

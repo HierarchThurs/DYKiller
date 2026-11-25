@@ -1,3 +1,4 @@
+// DKProfilePublishInfo.xm — 主页作品卡片上的发布时间与地区：自绘行、卡片高度与列表刷新。
 #import "DKProfilePublishInfo.h"
 #import "DKProfilePublishPrivate.h"
 #import "DKPublishRegion.h"

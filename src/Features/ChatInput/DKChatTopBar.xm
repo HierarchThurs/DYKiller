@@ -1,4 +1,4 @@
-// 聊天顶栏和群功能栏的悬浮玻璃，复用原生控件位置与点击；可选居中头像与顶部渐变模糊。
+// DKChatTopBar.xm — 聊天顶栏与群功能栏的悬浮玻璃，复用原生控件位置与点击，可选居中头像与顶部渐变模糊。
 #import "DKChatTopBar.h"
 #import "DKChatInput.h"
 #import "DKChatInputLayout.h"

@@ -1,4 +1,4 @@
-// 只负责会话顺序与可见时间，不持有 UIKit 视图或业务回调。时间由主线程驱动器提供。
+// DKPromptQueue.h — 提示会话的排队顺序与可见时间（不持有 UIKit 视图或业务回调，时间由主线程驱动器提供）。
 #ifndef DKPromptQueue_h
 #define DKPromptQueue_h
 #import <Foundation/Foundation.h>

@@ -1,9 +1,4 @@
-//
-//  DKTabBarBackdrop.h
-//  DYKiller
-//
-//  视频全屏的底栏背景让位：视频全屏开启、悬浮玻璃底栏关闭时，抖音自绘底栏的背景在所有底栏页面透明。
-//
+// DKTabBarBackdrop.h — 视频全屏时的原生底栏背景透明。
 
 #ifndef DKTabBarBackdrop_h
 #define DKTabBarBackdrop_h

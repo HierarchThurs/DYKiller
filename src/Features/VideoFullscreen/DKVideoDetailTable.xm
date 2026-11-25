@@ -1,7 +1,4 @@
-//
-//  DKVideoDetailTable.xm
-//  详情页在建行和分页计算前准备视频表，让原生行位置与 Cell 使用相同高度。
-//
+// DKVideoDetailTable.xm — 详情页在建行和分页计算前准备视频表，让原生行位置与 Cell 使用相同高度。
 
 #import "DouyinHeaders.h"
 #import "DKVideoFeedTable.h"

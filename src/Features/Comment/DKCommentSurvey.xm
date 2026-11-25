@@ -1,13 +1,4 @@
-//
-//  DKCommentSurvey.xm
-//  功能：移除评论列表中「你对该视频下的评论氛围是否满意？」评价卡片。
-//
-//  实现：
-//   - 卡片由 Swift 分区控制器 AWECommentPanelListSwiftImpl.CommentSurveySectionController（ListKit 分区）提供，
-//     类名带点，按名字取类后挂到占位 %hook 上。
-//   - 开关开时分区条目数返回 0，卡片不再创建，下方评论由列表原生上移。numberOfItems 由父类
-//     AWEBaseListSectionController 实现，Logos 会把 hook 加到这个子类上，%orig 走父类实现。
-//
+// DKCommentSurvey.xm — 移除评论列表的氛围评价卡片。
 
 #import "DKKeys.h"
 #import "DKSettings.h"
@@ -21,6 +12,7 @@ static NSString *const kDKCommentSurveySectionClass = @"AWECommentPanelListSwift
 @end
 
 %group DKCommentSurveyHooks
+// numberOfItems 定义在父类 AWEBaseListSectionController 上，挂到 Swift 子类时 %orig 转调父类实现。
 %hook DKCommentSurveySection
 
 - (NSInteger)numberOfItems {

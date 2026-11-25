@@ -1,7 +1,4 @@
-//
-//  DKAudioSignal.mm
-//  DYKiller
-//
+// DKAudioSignal.mm — PCM 下混、WAV 编码、频谱分析与合成自检。
 
 #import "DKAudioSignal.h"
 #import <Accelerate/Accelerate.h>
@@ -25,10 +22,9 @@ void *DKAudioSignalDFTSetup1024(void) {
     return (void *)DKAudioDFTSetup();
 }
 
-// 一次下混里最多认多少个 buffer。7.1 非交错也只有 8 个；栈上定长，实时侧无分配。
+// 一次下混最多认 8 个 buffer（7.1 非交错也只到 8）；栈上定长，实时侧无分配。
 static const uint32_t kDKMaxBuffersPerList = 8;
 
-// 从 AudioBuffer 自身量出来的排布：起始地址、每帧跨距、该 buffer 内的交错度、真实帧数。
 struct DKBufferPlane {
     const uint8_t *bytes;
     uint32_t stride;
@@ -72,15 +68,8 @@ uint32_t DKAudioSignalDownmix(const AudioBufferList *bufferList,
     uint32_t bytesPerSample = format->mBitsPerChannel / 8;
     if (bytesPerSample == 0) return 0;
 
-    // 布局只信 AudioBufferList 自己，不看 ASBD 的 kAudioFormatFlagIsNonInterleaved。
-    //
-    // 0.5.2-beta2 实测：AudioUnitGetProperty(kAudioUnitScope_Input, 0) 读到的是【客户端推进去】
-    // 的格式（交错、mBytesPerFrame=8），而 render notify 的 ioData 是 unit 填完之后的布局
-    // （非交错，2 buffer × 4096 字节）。按 ASBD 的交错位跨 8 字节读 mBuffers[0]，第 512 帧起
-    // 越过 4096 边界，导出的 141 个块后半段全部归零——数据错得很安静。
-    //
-    // mNumberChannels 才是该 buffer 自身的交错度，mDataByteSize 才是它真实的长度；
-    // ASBD 此后只提供位宽与 float/int。非交错、交错、混合（2 buffer × 2ch）由同一段代码覆盖。
+    // 几何以 AudioBufferList 自身为准（mNumberChannels / mDataByteSize），不依赖 ASBD 交错标志：
+    // 客户端输入 ASBD 与 RenderNotify 的 ioData 排布可能不同，ASBD 只用于位宽与浮点/整型判定。
     uint32_t buffers = std::min<uint32_t>(bufferList->mNumberBuffers, kDKMaxBuffersPerList);
     DKBufferPlane planes[kDKMaxBuffersPerList];
     uint32_t planeCount = 0;
@@ -90,8 +79,8 @@ uint32_t DKAudioSignalDownmix(const AudioBufferList *bufferList,
         uint32_t channels = buffer.mNumberChannels > 0
             ? buffer.mNumberChannels : std::max<uint32_t>(1, format->mChannelsPerFrame);
         uint32_t stride = channels * bytesPerSample;
-        // 带填充的交错格式：单 buffer 且长度正好等于 frameCount × mBytesPerFrame 时，
-        // mBytesPerFrame 才是可信的跨距（含填充）。其余一律按紧凑排布算。
+        // 单 buffer 且长度正好等于 frameCount × mBytesPerFrame 时跨距取 mBytesPerFrame（含填充），
+        // 其余一律按声道数 × 位宽的紧凑排布算。
         if (buffers == 1 && format->mBytesPerFrame > stride &&
             (uint64_t)buffer.mDataByteSize == (uint64_t)frameCount * format->mBytesPerFrame) {
             stride = format->mBytesPerFrame;
@@ -248,10 +237,7 @@ NSDictionary *DKAudioSignalSyntheticValidation(void) {
     checks[@"int16NonInterleaved"] = @(written == 2 && DKAudioNear(output[0], 0.5, 0.0001) &&
         DKAudioNear(output[1], -0.5, 0.0001));
 
-    // 0.5.2-beta2 的设备现场：ASBD 说交错（mBytesPerFrame=8、无 NonInterleaved 位），
-    // 而 ioData 实际是 2 buffer × 1 声道。上面两例的 ASBD 与 ABL 都是自洽的，所以漏了这条。
-    // 旧实现在这里会读 mBuffers[0] 的相邻两个样本当作一帧的左右声道，并在越过 mDataByteSize
-    // 之后把余下的帧全判为不可读——正是导出里「每 1024 帧块后 512 帧恒为 0」的成因。
+    // ASBD 声明交错而 AudioBufferList 实际为 2 buffer × 1ch 的不自洽布局校验。
     float mismatchLeft[] = { 1.0f, 0.5f, -1.0f, 0.0f };
     float mismatchRight[] = { 0.0f, 0.5f, 1.0f, 1.0f };
     struct { UInt32 count; AudioBuffer buffers[2]; } mismatchList = {
@@ -265,8 +251,7 @@ NSDictionary *DKAudioSignalSyntheticValidation(void) {
         DKAudioNear(output[0], 0.5, 0.00001) && DKAudioNear(output[1], 0.5, 0.00001) &&
         DKAudioNear(output[2], 0, 0.00001) && DKAudioNear(output[3], 0.5, 0.00001));
 
-    // 反向的一条：单 buffer、每帧带 4 字节填充。此时 mBytesPerFrame 才是真跨距，
-    // 按「声道数 × 位宽」紧凑推会算错，故保留那条例外分支。
+    // 单 buffer 带帧尾填充的交错格式：跨距必须取 mBytesPerFrame。
     AudioStreamBasicDescription paddedInterleaved = floatInterleaved;
     paddedInterleaved.mBytesPerFrame = 12;
     paddedInterleaved.mBytesPerPacket = 12;

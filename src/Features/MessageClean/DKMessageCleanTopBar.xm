@@ -1,18 +1,6 @@
-//
-//  DKMessageCleanTopBar.xm
-//  DYKiller
-//
-//  消息页精简 —— 顶栏四项：左侧栏、装扮商店（左二运营位）、搜索图标、加号。
-//
-//  实现：
-//   - 导航栏每个槽位是一组候选按钮组件，布局时取第一个 canShowInNaviBar 为真的组件放上去。
-//     移除：组件的 canShowInNaviBar 在 %orig 之后返回 NO，重排时不再放它，同侧其余按钮按抖音原生排布收拢。
-//     侧边栏组件的 canShowInNaviBar 每次都会新建氛围对象与入口视图，故始终先走 %orig，本模块也不额外调用它。
-//   - 右一（加号位）是右侧容器的锚，右二（搜索位）只挂在右一左边。加号移除且右一其余候选都不能显示时，
-//     resolve 之后把右二的候选提到右一，搜索落在最右。右一其余候选的 canShowInNaviBar 只做条件判断。
-//   - 隐藏：布局向组件取入口视图时记下是哪一项，布局后给入口视图挂全透明 mask，命中不受影响，点击照常。
-//   - 设置改动：对记下的导航栏组件 reloadNaviBarButtons（重新 resolve 并重排）。
-//
+// DKMessageCleanTopBar.xm — 消息页顶栏各槽位的显示 / 隐藏 / 移除。
+// 移除在 canShowInNaviBar 返回 NO（侧边栏组件每次调用会创建视图，须先走 %orig）；右二搜索依赖右一加号作锚，
+// 加号移除且右一无其他可用候选时将右二提至右一。隐藏对入口视图挂透明 mask。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

@@ -1,10 +1,4 @@
-//
-//  DKAdjustRange.m
-//  DYKiller
-//
-//  缩放与位移类设置的登记表。新增这类设置时在 DKAdjustLoad 的登记段加一行，
-//  设置项用 DKMakeAdjustSlider，功能取值用 DKAdjustValue；确认弹窗与探针按表自动列出。
-//
+// DKAdjustRange.m — 缩放与位移类设置的登记表实现与取值钳制。
 
 #import "DKAdjustRange.h"
 #import "DKKeys.h"

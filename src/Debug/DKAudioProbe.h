@@ -1,11 +1,4 @@
-//
-//  DKAudioProbe.h
-//  DYKiller
-//
-//  音频专项探针的编排层：管采样窗口、AVFoundation 侧的高层事件，
-//  并在采样结束后把 DKAudioTap 的实时记录转成可导出的不可变数据。
-//  实时取样本身在 DKAudioTap。
-//
+// DKAudioProbe.h — 音频专项探针的编排层：采样窗口、高层事件收集与结果组装。
 
 #ifndef DKAudioProbe_h
 #define DKAudioProbe_h

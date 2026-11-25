@@ -1,12 +1,5 @@
-//
-//  DKChatVideoBottomBar.xm
-//  功能：作品详情页底栏移除（好友页 / 搜索页 / 用户作品页统一），
-//        以及全屏开启时底栏背景透明化，让视频与原生背景透出来。
-//
-//  好友页固定底栏走抖音自身的状态接口；搜索页 / 用户作品页的评论输入栏是另一套，
-//  其显隐由 DKCommentBottomBar 统一接管（同一视图两处各记基线会互相污染），
-//  本文件只负责背景，仅写 backgroundColor/opaque。
-//
+// DKChatVideoBottomBar.xm — 作品详情页底栏移除（好友页/搜索页/用户作品页）及视频全屏下的底栏背景透明化。
+// 评论输入栏显隐归 DKCommentBottomBar 统一接管，本文件只写它的 backgroundColor 与 opaque。
 
 #import "DouyinHeaders.h"
 #import "DKVideoFullscreen.h"
@@ -16,10 +9,9 @@
 #import <objc/runtime.h>
 #import <math.h>
 
-static char kBarOrigBGKey;   // 底栏原始背景色缓存，便于关闭时还原
+static char kBarOrigBGKey;
 static char kBarOrigOpaqueKey;
 
-// 结构签名容差：覆盖 @3x 像素对齐误差。
 static const CGFloat kDKBarTolerance = 0.5;
 
 static BOOL DKShouldHideDetailBottomBar(void) {
@@ -129,8 +121,7 @@ static BOOL DKViewFillsSuperview(UIView *view) {
         && fabs(CGRectGetHeight(frame) - CGRectGetHeight(bounds)) <= kDKBarTolerance;
 }
 
-// 不透明底色画在容器内层的普通 UIView 上，背景视图自身是透明的。
-// 已接管的视图背景已被清空、认不出签名，故优先按标记复用。
+// 不透明底色画在内层铺满父视图的纯 UIView 上；已接管视图优先按标记复用。
 static UIView *DKBarFillView(UIView *root, NSUInteger depth) {
     for (UIView *subview in root.subviews) {
         if (objc_getAssociatedObject(subview, &kBarOrigBGKey)) return subview;
@@ -148,8 +139,7 @@ static UIView *DKBarFillView(UIView *root, NSUInteger depth) {
     return nil;
 }
 
-// 移除开关不参与判定：那种情况下整条底栏已被置为不可见，背景是什么已无意义。
-// 全屏收敛成单一开关后不再按页限定：视频在哪一页都铺满，底栏底色就在哪一页都该让开。
+// 视频全屏开启时清除底栏底色（底栏移除态已整体隐藏，不参与判定）。
 static void DKApplyDetailBarTransparency(AWECommentInputBackgroundView *bar) {
     BOOL clear = DKVideoFullscreenOn();
     UIView *fill = DKBarFillView(bar, 1);
@@ -158,7 +148,7 @@ static void DKApplyDetailBarTransparency(AWECommentInputBackgroundView *bar) {
 
 %hook AWECommentInputBackgroundView
 
-// 该视图布局次数很少，只挂 layoutSubviews 会停在「详情页还没进导航栈、判不出页面」的那一次。
+// 该视图布局较少，兼挂 didMoveToWindow 覆盖进栈首帧。
 - (void)didMoveToWindow {
     %orig;
     DKApplyDetailBarTransparency(self);

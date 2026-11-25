@@ -1,19 +1,4 @@
-//
-//  DKInfoAppearance.xm
-//  DYKiller
-//
-//  视频左下昵称与文案区域的外观定制。
-//
-//  实现：
-//   - 左侧栈与右侧栈同为交互层里的 AWEElementStackView；行（AWEBaseElementView）的 element 继承
-//     AWEPlayInteractionLeftElement 即左侧栈的行。元素实现作者协议的是昵称行，其余左侧元素行归文案组；
-//     不属于左侧元素的行（朋友页私信快捷回复栏）不改透明度与缩放，只随位置累计移动。
-//   - 透明度：逐行挂半透明 mask，不改 alpha，命中不变；抖音打开文案面板时写的栈 alpha 与之相乘。
-//     发布时间与发布地区行在本功能接管时不跟随文案透明度；仍由抖音原生显示时沿用文案组透明度。
-//   - 缩放：贴左缘逐行缩放，最底行以行内可见内容（非空文本、有图的图片）的底边为锚，
-//     文案行文字下方的滚动余量不会把文字推进进度条触控区。
-//   - 上移：整栈叠 transform；视频时长显示在进度条上方时至少上移它要的让位高度。
-//
+// DKInfoAppearance.xm — 视频左下昵称与文案区域的外观定制：透明度、缩放与上移。
 
 #import "DKInfoAppearance.h"
 #import "DouyinHeaders.h"
@@ -24,15 +9,15 @@
 #import "DKViewAdjust.h"
 
 typedef NS_ENUM(NSInteger, DKInfoRowKind) {
-    DKInfoRowOther = 0,        // 非左侧元素行
-    DKInfoRowNickname = 1,     // 作者昵称
-    DKInfoRowDescription = 2,  // 文案及其余左侧信息
-    DKInfoRowPublishInfo = 3,  // 发布时间与地区
+    DKInfoRowOther = 0,
+    DKInfoRowNickname = 1,
+    DKInfoRowDescription = 2,
+    DKInfoRowPublishInfo = 3,
 };
 
 static NSHashTable<AWEElementStackView *> *gDKInfoStacks;
 
-// 发布信息行仅在插件写入当前作品内容后独立透明度；声明放在此处以保持改动局部化。
+// 发布信息行仅在插件接管当前作品时使用独立透明度。
 extern BOOL DKPublishInfoOwnsTimestampElement(id element);
 
 #pragma mark - 识别
@@ -133,6 +118,7 @@ static CGFloat DKInfoRowContentBottom(UIView *row) {
 
 #pragma mark - 应用
 
+// 按元素基类 / 协议分昵称、文案与发布信息组：逐行挂透明 mask，贴左缘锚内容底边缩放，整栈 transform 上移。
 void DKInfoAppearanceApplyStack(AWEElementStackView *stack) {
     if (!DKInfoIsLeftStack(stack)) return;
     if (!gDKInfoStacks) gDKInfoStacks = [NSHashTable weakObjectsHashTable];

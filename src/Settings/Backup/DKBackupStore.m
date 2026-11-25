@@ -1,6 +1,4 @@
-//
-//  DKBackupStore.m
-//
+// DKBackupStore.m — 恢复、撤销与恢复默认的提交实现，含撤销快照的读取与清理。
 
 #import "DKBackupStore.h"
 #include <stdio.h>
@@ -9,7 +7,6 @@ static NSString *const kDKSnapshotName = @"undo.dykbackup";
 static NSString *const kDKPendingName = @"undo.pending";
 static NSString *const kDKStagingSuffix = @".restore";
 
-// 一张需要换上或清除的图片。
 @interface DKBackupImageWrite : NSObject
 @property (nonatomic, strong) DKSettingsValue *setting;
 @property (nonatomic, strong) id previousData;   // NSData / NSNull

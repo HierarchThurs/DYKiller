@@ -1,9 +1,4 @@
-//
-//  DKPlusIcon.h
-//  DYKiller
-//
-//  拍摄圆键的自定义图标。只对外提供取图，替换与清除都在设置页里完成。
-//
+// DKPlusIcon.h — 拍摄圆键的自定义图标取图。
 
 #ifndef DKPlusIcon_h
 #define DKPlusIcon_h

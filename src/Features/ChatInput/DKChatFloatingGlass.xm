@@ -1,15 +1,4 @@
-//
-//  DKChatFloatingGlass.xm
-//  DYKiller
-//
-//  表情提示条芯片、最近照片条与列表底部提示的玻璃。
-//   - 芯片清掉自带的模糊与底色，垫一块胶囊玻璃。
-//   - 最近照片条逐张垫玻璃：每张照片格（AWEIMAssetListCollectionViewCell）垫一块交互态圆角玻璃相框，
-//     照片内容四周内缩出折射边框并取同心连续圆角，「动图」角标换为胶囊玻璃；「添加更多可访问照片」格
-//     （AWEIMPhotoAddMoreCollectionViewCell）清掉原生灰底与模糊，垫同样的玻璃卡。
-//   - 芯片与照片条都是先配置排版、再挂进浮动容器，进入窗口时各补一次同步。
-//   - 底部提示（回到最新圆钮 / 新消息胶囊）每次出现才挂进列表、收起后移除，主题重载会重写白底。
-//
+// DKChatFloatingGlass.xm — 表情提示芯片、最近照片条与消息列表底部提示的浮动玻璃。
 
 #import "DKChatFloatingGlass.h"
 #import "DKChatGlassStore.h"
@@ -23,7 +12,9 @@
 
 #import <objc/runtime.h>
 
+// 照片玻璃卡的外圆角半径（pt）；照片内容内缩后取同心连续圆角。
 static const CGFloat kDKChatPhotoCardRadius = 14.0;
+// 照片内容四周内缩的距离（pt），内缩出来的边缘即玻璃折射边框。
 static const CGFloat kDKChatPhotoFrameInset = 4.0;
 
 static NSHashTable<UIView *> *gDKChatChips;
@@ -207,7 +198,7 @@ static void DKChatPhotoStripSync(UIView *picker) {
     }
 }
 
-// 原生白底与外圈阴影换成同形玻璃：圆钮 40×40 为圆，新消息胶囊两端半圆；图标与文字保持原生。
+// 原生白底与外圈阴影换成同形玻璃：圆钮为正圆，新消息胶囊两端半圆；图标与文字保持原生。
 static void DKChatBottomTipsSync(UIView *tips) {
     if (@available(iOS 26.0, *)) {
         UIViewController *input = DKChatFloatingInput(tips, gDKChatBottomTips);

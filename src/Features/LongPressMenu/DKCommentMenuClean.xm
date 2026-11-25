@@ -1,14 +1,6 @@
-//
-//  DKCommentMenuClean.xm
-//  长按菜单：评论长按菜单 —— 收录原生菜单项，按勾选移除。
-//
-//  实现：
-//   - 面板列表（AWEBaseList 框架）先设好分区，各分区在绑定时经 replaceByModels:animated:sync: 填入菜单项；
-//     普通分区的菜单项在这里收录与过滤，菜单项以 elementType 数字识别，文案取 elementContent。
-//   - 顶部「分享评论给」好友行是单独的分区，在列表设分区（replaceBySectionViewModels:sync:）时整段去掉。
-//   - 分区内全部移除时，该分区不留下方的分隔间距。
-//   - 勾选在下一次打开菜单时生效。
-//
+// DKCommentMenuClean.xm — 评论长按菜单：收录原生菜单项并按勾选移除。
+// 各分区在绑定时经 replaceByModels:animated:sync: 填入菜单项，普通分区在此收录与过滤（elementType 识别、elementContent 取文案）。
+// 顶部「分享评论给」好友行是单独分区，在列表设分区时整段去掉；分区全移除时不留下方分隔间距；勾选在下次打开菜单生效。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

@@ -1,8 +1,4 @@
-//
-//  DKGlassTabBarSizeSettings.xm
-//  功能：悬浮玻璃底栏尺寸 —— 胶囊高度（等比缩放）、胶囊长度、拍摄键大小的设置项。
-//  几何见 DKGlassTabBar.xm 的 DKGlassLayoutGlass；范围登记在 DKAdjustRange.m。
-//
+// DKGlassTabBarSizeSettings.xm — 悬浮玻璃底栏尺寸设置项：胶囊高度、长度与拍摄键大小。
 
 #import "DKGlassTabBar.h"
 #import "DKKeys.h"

@@ -1,4 +1,4 @@
-// 播放页昵称上方标签、底部相关栏目的类型目录：分组、稳定身份、首次原文、用户改名与独立档位。
+// DKPlaybackCatalog.h — 播放页昵称上方标签与底部相关栏目的类型目录：分组、稳定身份、首次原文、用户改名与独立档位。
 #ifndef DKPlaybackCatalog_h
 #define DKPlaybackCatalog_h
 
@@ -35,9 +35,9 @@ NSArray<NSDictionary *> *DKPlaybackCatalogEntries(DKPlaybackCatalogKind kind);
 /// 分组描述：group / title / icon，按展示顺序；标题为空表示该区域只有一区，不显示分区标题。
 NSArray<NSDictionary *> *DKPlaybackCatalogGroups(DKPlaybackCatalogKind kind);
 NSUInteger DKPlaybackCatalogGroupOf(NSDictionary *entry);
-/// 旧版逐项设置键，按界面顺序；用于备份声明与统一项联动。
+/// 兼容旧配置键（按界面顺序），用于备份声明与统一项联动。
 NSArray<NSString *> *DKPlaybackCatalogLegacyKeys(DKPlaybackCatalogKind kind);
-/// 旧设置键对应的语义名（旧界面文案）。
+/// 兼容旧配置键对应的语义名。
 NSString *DKPlaybackCatalogLegacyTitle(NSString *key);
 /// 逐项档位键：已登记旧键的类型沿用旧键，其余用「前缀 + 编码后的身份」。
 NSString *DKPlaybackCatalogModeKey(DKPlaybackCatalogKind kind, NSString *identifier);
@@ -53,7 +53,7 @@ void DKPlaybackCatalogSetCustomName(DKPlaybackCatalogKind kind, NSString *identi
 /// 元素栈是否为所属播放交互控制器的底部容器（底部相关栏目所在的栈）。
 BOOL DKPlaybackCatalogStackIsBottom(UIView *stack);
 
-/// 对应区域统一档位优先；其他区域返回 NO，由原有精简规则处理。
+/// 对应区域统一档位优先；不属于动态目录的区域返回 NO。
 BOOL DKPlaybackCatalogRowMode(UIView *row, DKDisplayMode *mode);
 
 /// 仅在所属作品正在展示、原生行可见、且统一档位为显示时登记；标题为空的身份不登记。

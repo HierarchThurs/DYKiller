@@ -1,10 +1,4 @@
-//
-//  DKPlusIcon.xm
-//  拍摄按钮的自定义图片：设置页选图 → 圆形裁剪 → 存成 PNG。「拍摄按钮」选「自定义图片」时
-//  悬浮玻璃圆键与原生拍摄按钮都显示它（见 DKGlassTabBar.xm、DKTabBarAppearance.xm）。
-//
-//  全程不改抖音自己的拍摄图标，原生按钮只是在它上面盖一层；清除或换回其他选项即回到原样。
-//
+// DKPlusIcon.xm — 拍摄按钮自定义圆形图标：选图、圆形裁剪、PNG 持久化与设置弹窗。
 
 #import "DKPlusIcon.h"
 #import "DKIconCropper.h"
@@ -20,20 +14,18 @@
 
 static char kDKPickerRelayKey;
 
-// 备份恢复时接受的图标：与 DKIconCropper 的输出一致，正方形 PNG，边长 128–512。
+// 备份恢复校验约束：正方形 PNG，边长 128–512。
 static const NSUInteger kDKPlusIconMinSide = 128;
 static const NSUInteger kDKPlusIconMaxSide = 512;
 static const NSUInteger kDKPlusIconMaxBytes = 4 * 1024 * 1024;
 
-// 弹窗里缩略图/占位文案的高度。
 static const CGFloat kDKPreviewSide = 88.0;
 static const CGFloat kDKPreviewPadding = 8.0;
 static const CGFloat kDKPreviewWidth = 250.0;
 
 #pragma mark - 存储
 
-// 文件是这个功能唯一的状态来源，不另存一个 bool 偏好——两份状态迟早会打架。
-// DKKeyPlusIcon 只当设置项的 identifier 用，供液态玻璃守卫在低系统上灰显这一行。
+// 磁盘文件作为唯一状态源；DKKeyPlusIcon 仅作设置项与备份标识。
 static NSString *DKPlusIconPath(void) {
     static NSString *path = nil;
     static dispatch_once_t once;
@@ -87,9 +79,7 @@ static NSString *DKPlusIconDetail(void) {
     return DKPlusIconCustom() ? @"已自定义" : @"抖音默认";
 }
 
-// detail 一律按落地后的真实状态重取，不按「打算设成什么」写。
-// 清除图片时若「拍摄按钮」正选着自定义图片，一并改回默认：这是交互动作，不放进 onChange，
-// 免得备份恢复依次调 onChange 时改写刚恢复的值。
+// 清除图片时同步重置自定义拍摄样式；该联动仅属弹窗交互，不放入 onChange 以免影响备份恢复。
 static void DKPlusIconDidChange(AWESettingItemModel *item) {
     DKTabBarAppearanceRefresh();
     if (item) item.detail = DKPlusIconDetail();
@@ -106,7 +96,6 @@ static void DKPlusIconApply(UIImage *icon, AWESettingItemModel *item) {
 
 #pragma mark - 裁剪
 
-// completion 只在写盘成功后以 YES 调用；取消裁剪、写盘失败都以 NO 调用。
 static void DKPlusIconPresentCropper(UIViewController *presenter, UIImage *image, void (^completion)(BOOL picked)) {
     if (!presenter || !image) {
         if (completion) completion(NO);
@@ -135,8 +124,7 @@ static void DKPlusIconPresentCropper(UIViewController *presenter, UIImage *image
 
 - (void)picker:(PHPickerViewController *)picker didFinishPicking:(NSArray<PHPickerResult *> *)results {
     NSItemProvider *provider = results.firstObject.itemProvider;
-    // 只捕获目标对象，不捕获 self：relay 挂在 picker 上，picker 一消失它就走了，
-    // 而取图是异步的，回来时 self 早已为 nil。
+    // 仅弱捕获 presenter，避免异步回调时挂在 picker 上的 relay 已释放。
     __weak UIViewController *presenter = self.presenter;
     void (^completion)(BOOL) = self.completion;
 
@@ -185,9 +173,7 @@ void DKPlusIconPick(UIViewController *presenter, void (^completion)(BOOL picked)
 
 #pragma mark - 弹窗
 
-// 居中必须用约束，不能用 frame + autoresizing：box.view 建出来时是整屏宽，
-// 之后被 alert 压到自己的内容宽度，autoresizing 按【建立时】的左右余量等比分配，
-// 于是内容会偏向余量小的一侧——实测缩略图明显偏左。
+// 使用 Auto Layout 居中，避免 alert 收窄视图宽度时 autoresizing 产生偏移。
 static UIViewController *DKPlusIconPreviewBox(UIImage *icon) {
     UIViewController *box = [[UIViewController alloc] init];
     box.preferredContentSize = CGSizeMake(kDKPreviewWidth, kDKPreviewSide + kDKPreviewPadding * 2.0);
@@ -247,7 +233,6 @@ static void DKPlusIconShowDialog(AWESettingItemModel *item, UIViewController *pr
         });
     }]];
 
-    // Alert 点外部不消失，没有这一项就没有退出路径。
     [alert addAction:[UIAlertAction actionWithTitle:@"取消"
                                               style:UIAlertActionStyleCancel
                                             handler:nil]];

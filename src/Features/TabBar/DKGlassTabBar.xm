@@ -1,18 +1,4 @@
-//
-//  DKGlassTabBar.xm
-//  自建 UITabBar（4 个 tab 的玻璃胶囊）+ 右侧独立玻璃圆键（拍摄），顶替抖音自绘底栏。
-//  内容全部镜像自抖音自己的按钮：标题、顺序、拍摄图标、未读角标，抖音改什么这里跟着变。
-//
-//  两条不可回退的结论：
-//
-//  · 不能复活抖音自带的 AWEFakeTabBar。它与自建 UITabBar 的 appearance、platter 子树、
-//    layer 属性完全一致，却只有自建的渲染出玻璃——它自创建起即隐藏，UIKit 从未为它建过
-//    玻璃背景层，事后改可见性不会补建。
-//
-//  · 两块玻璃都做成抖音底栏的【子视图】。显隐、透明度、位置、生命周期由 UIKit 沿视图树
-//    继承，无需任何同步代码，也就不会出现「抖音不布局就不更新」。驱动点放在抖音底栏自己的
-//    layoutSubviews，冷启动首帧即可挂上。唯一继承不到的是深浅色，见 DKGlassApplyStyle。
-//
+// DKGlassTabBar.xm — 悬浮玻璃底栏：自建 UITabBar 胶囊 + 独立拍摄圆键，镜像抖音底栏内容、选中态与角标。
 
 #import "DKGlassTabBar.h"
 #import "DKGlassPadElements.h"
@@ -40,45 +26,34 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-// 依赖的抖音/UIKit 私有符号集中在此，抖音改名时只改这里。
 static NSString *const kDKBadgeContainerClass = @"AWENormalModeTabBarBadgeContainerView";
 static NSString *const kDKBadgeClass = @"DUXBadge";
-// 悬浮胶囊底板：iOS 26 为该类本身，iOS 27 为其子类 _UITabBarItemPlatterView；底板内部的
-// ContentView / BadgeContainerView 是嵌套类而非子类，按 isKindOfClass 判定不会误中。
+// 悬浮胶囊底板：iOS 26 为该类本身，iOS 27 为其子类 _UITabBarItemPlatterView，isKindOfClass 均匹配。
 static NSString *const kDKPlatterClass = @"UIKit._UITabBarPlatterView";
 static NSString *const kDKTabButtonClass = @"_UITabButton";
 static NSString *const kDKPlusClickSelector = @"plusTabBarButtonDidClick:";
 static NSString *const kDKTabClickSelector = @"tabBarButtonDidTouchUpInside:gestureRecognizer:";
 
-// 抖音按钮的 type：拍摄入口。它不是页面，不参与 selectedIndex，单独做成右侧圆键。
+// 拍摄按钮的 type，不参与 selectedIndex。
 static const long long kDKPlusButtonType = 2;
-// 标题字号。抖音原生底栏是 10pt——那是留给「图标在上、10pt 标签在下」的层叠布局的，
-// 标题独占整个按钮后 10pt 会显得空落，故按纯文字胶囊的比例取值。
 static const CGFloat kDKTitleFontSize = 15.0;
-// 胶囊与拍摄键之间的间距。
 static const CGFloat kDKPlusKeyGap = 12.0;
-// 拍摄图标在圆键内的四周留白。
 static const CGFloat kDKPlusIconInset = 14.0;
-// 自定义图标本身就是一枚圆，只留一圈窄边把它嵌进圆键，不需要给字形留呼吸空间。
 static const CGFloat kDKPlusIconCustomInset = 7.0;
-// 照相机图标（新图标 / 新双色图标）在 62pt 圆键里画 32pt，网格四周已留白。
 static const CGFloat kDKPlusIconCameraInset = 15.0;
-// 底栏样式「单图标」的图标边长；「图标+文字」为 24pt 图标加 10pt 文字。
 static const CGFloat kDKItemIconSide = 26.0;
 static const CGFloat kDKItemIconTextSide = 24.0;
-// 收缩后未读红点的直径（100% 时），随宿主视图一起缩放。
+// 收缩圆键未读红点直径（随宿主缩放）及相对图标边长的偏移比。
 static const CGFloat kDKCollapseDotSide = 10.0;
-// 按系统数字角标与图标的相对位置换算成 10pt 红点，偏移以图标边长为单位。
 static const CGPoint kDKCollapseDotIconOffsetRatio = {12.0 / 26.0, -11.0 / 26.0};
 static const CGFloat kDKItemIconTextGap = 2.0;
 static const CGFloat kDKItemCaptionFontSize = 10.0;
-// 标题图的最大宽度：相邻项间距只有 70pt，过宽会压到邻项，超出时缩字。
+// 标题图最大宽度，超出时缩字以免压到邻项。
 static const CGFloat kDKTitleMaxWidth = 64.0;
 static const CGFloat kDKTitleMinFontSize = 11.0;
-// platter 还没建起来时的兜底几何（beta7 实测值），量到真实值后即被取代。
+// platter 与 _UITabButton 测量就绪前的兜底几何。
 static const CGFloat kDKPlatterFallbackHeight = 62.0;
 static const CGFloat kDKPlatterFallbackInset = 21.0;
-// 胶囊里每颗 _UITabButton 的宽与首颗距胶囊左缘的距离（0.6.1-beta1 实测值），用法同上。
 static const CGFloat kDKTabButtonFallbackWidth = 94.0;
 static const CGFloat kDKTabButtonFallbackPad = 4.0;
 
@@ -86,39 +61,28 @@ static const CGFloat kDKTabButtonFallbackPad = 4.0;
 
 static UITabBar *gBar = nil;
 static id gProxy = nil;
-// 动态收缩开启时持有 gBar：系统的收缩形变只对控制器管理的 UITabBar 生效。关闭时为 nil。
-// 控制器不进抖音的控制器层级，只把 view 挂进抖音底栏，几何改写到 view 上。
+// 动态收缩开启时持有 gBar（仅挂载 view，不进入抖音控制器层级）；关闭时为 nil。
 static UITabBarController *gBarHost = nil;
 static DKTabBarCollapseSide gHostSide = DKTabBarCollapseSideOff;
 static BOOL gCollapsed = NO;
-// 收缩底板及其在 UITabBar 内的位置，由 DKGlassPlaceCollapsePlatter 算出。
 static __weak UIView *gCollapsePlatter = nil;
 static CGRect gCollapseFrame = {{0.0, 0.0}, {0.0, 0.0}};
 static UIView *gCollapseDot = nil;
-// 每个 item 对应的 tab 序号（validIndex）。与 items 同序等长。
+// 以下三组与 gBar.items 同序等长：validIndex、对应抖音按钮、tabID（取不到为 NSNull）。
 static NSArray<NSNumber *> *gItemKinds = nil;
-// 每个 item 对应的抖音按钮，转发点击与读取角标都用它。与 items 同序等长。
 static NSArray *gItemButtons = nil;
-// 每个 item 的抖音 tabID（取不到为 NSNull），按样式出图用。与 items 同序等长。
 static NSArray *gItemTabIDs = nil;
-// 上次构建 items 用的签名，变了才重建，避免每次布局都换 items。
 static NSString *gSignature = nil;
-// 最近一次见到的抖音底栏，供开关变化时立即生效。
 static __weak AWENormalModeTabBar *gDouyinBar = nil;
-// 已挂上深浅色监听的场景，避免重复注册。
 static __weak UIWindowScene *gObservedScene = nil;
 
-// 拍摄圆键及其内容。
 static UIVisualEffectView *gPlusKey = nil;
 static UIImageView *gPlusIcon = nil;
-// 新双色图标的青红层，垫在 gPlusIcon 下面；其他样式隐藏。
+// 新双色图标的青红层，垫在 gPlusIcon 下方。
 static UIImageView *gPlusAccent = nil;
-// 上次出图时的拍摄样式，样式变了要重新取图与着色。
 static DKPlusStyle gPlusStyleApplied = DKPlusStyleDefault;
 static UIButton *gPlusHit = nil;
-// 抖音的拍摄按钮；被其他插件移除时为 nil，圆键随之隐藏。
 static __weak UIView *gPlusButton = nil;
-// 上次裁过的图标源图，按指针比对，变了才重裁。
 static UIImage *gPlusSourceIcon = nil;
 
 UITabBar *DKGlassTabBarCurrent(void) {
@@ -137,7 +101,7 @@ UIVisualEffectView *DKGlassPlusKeyCurrent(void) {
     return gPlusKey;
 }
 
-// 每次布局由 DKGlassLayoutGlass 刷新。弱引用：UIKit 换掉 platter 时这里自动变 nil。
+// 弱引用：UIKit 重建 platter 时自动置 nil。
 static __weak UIView *gPlatter = nil;
 
 UIView *DKGlassPlatterCurrent(void) {
@@ -188,18 +152,14 @@ static BOOL DKGlassTabBarUsesClear(void) {
     return DKGlassOSAvailable() && DKPrefBool(DKKeyGlassTabBarClear);
 }
 
-// 尺寸设置的生效比例。扩展范围下限为 0，而缩放为 0 的变换不可逆，按 1% 计。
+// 缩放下限钳到 1%，避免 0 缩放产生不可逆变换。
 static CGFloat DKGlassSizeFactor(NSString *key) {
     return MAX(DKAdjustValue(key), 1) / 100.0;
 }
 
 #pragma mark - 材质
 
-// 胶囊与拍摄圆键共用。档位跟「清透玻璃」开关走：关＝系统默认磨砂，开＝Clear。
-//
-// 深色档两种材质认的不是同一条：Clear 对 overrideUserInterfaceStyle 不敏感、只认染色
-// （实测中位亮度 136.6 → 99.8；改用 override 是 157.9，等于没压暗），Regular 归 override 管，
-// 再叠一层染色会压暗两次。所以染色只给 Clear。
+// Clear 不响应 overrideUserInterfaceStyle，深色靠染色；Regular 靠 override，不叠加染色。
 static UIGlassEffect *DKGlassMakeGlassEffect(UIUserInterfaceStyle style, BOOL interactive)
     API_AVAILABLE(ios(26.0)) {
     BOOL clear = DKGlassTabBarUsesClear();
@@ -214,20 +174,8 @@ UIGlassEffect *DKGlassTabBarMakeEffect(UIUserInterfaceStyle style, BOOL interact
     return DKGlassMakeGlassEffect(style, interactive);
 }
 
-// 悬浮胶囊的材质由底板（platter）自己持有的 glassEffect 决定——
-// UITabBarAppearance.backgroundEffect 是悬浮布局之前的旧 API，floating provider 根本不读它
-// （实测出厂态 / Regular / Clear 三者渲染逐像素相同，均为 9.x% 细节保留）。改写这个属性才
-// 拿得到清透，且原生透镜、长按拖动、角标完全不受影响：细节保留 5.9% → 26.8%，
-// 与自建 Clear（31.4%）、Apple 的 clearGlassButtonConfiguration（29.8%）同档。
-//
-// 两条纪律：
-// · glassEffect 是 UIKit 内部属性，iOS 大版本可能改名。首次读不到就永久放弃，此后整段不进入
-//   （逐帧路径上反复 @try/@catch 既慢又吵），底栏保持系统默认磨砂，功能不受影响。
-// · 只还原自己改过的：首次接管前把原厂那只存在 platter 上，关开关时原样放回。
-//
-// 接管状态记在 platter 自己身上，不比较材质对象：glassEffect 是 copy 属性，回读的副本既不是
-// 同一只、也不携带档位（实测副本之间 isEqual 为指针比较；写入 Clear 后回读 style 仍为 0）。
-// 读回值只用来取 interactive 和留作还原快照，「装过没有」由已装档位这条记录回答。
+// 悬浮胶囊材质由 platter.glassEffect 决定（UITabBarAppearance.backgroundEffect 不被悬浮布局读取）。
+// glassEffect 为内部 copy 属性，首次探测失败即永久放弃；用关联对象缓存原厂材质与已装档位以便去重和还原。
 static NSString *const kDKPlatterGlassKey = @"glassEffect";
 static char kDKPlatterOriginalGlassKey;     // 首次接管前的原厂材质（可能 NSNull）
 static char kDKPlatterAppliedStyleKey;      // 已装上的深浅档位；存在即本进程接管过这只 platter
@@ -252,7 +200,7 @@ static void DKGlassApplyPlatterGlass(UIView *platter, UIUserInterfaceStyle style
         return;
     }
 
-    // 同一只 platter 上已装同档就不再写：每写一次系统都要重建一次材质。
+    // 同档跳过，避免重复触发系统重建材质。
     if (applied && applied.integerValue == (NSInteger)style) return;
     if (gPlatterGlassProbed && !gPlatterGlassSupported) return;
 
@@ -272,8 +220,7 @@ static void DKGlassApplyPlatterGlass(UIView *platter, UIUserInterfaceStyle style
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
-    // interactive 照抄现有那只。UIKit 给 platter 的原厂配置就是 interactive=YES，整块胶囊的
-    // 按压/触摸/高亮动效全从它来；写死 NO 会把这些动效一并抹掉（beta23 踩过）。
+    // 沿用原厂 interactive（默认 YES），保留胶囊按压与高亮动效。
     BOOL interactive = [current isKindOfClass:UIGlassEffect.class]
         ? ((UIGlassEffect *)current).interactive : YES;
     @try {
@@ -304,18 +251,8 @@ NSString *DKGlassPlatterGlassStatus(void) {
 
 #pragma mark - 深浅色
 
-// 深浅色是唯一不能靠继承拿到的东西：抖音把 window.overrideUserInterfaceStyle 钉死为浅色
-// （beta3 探针逐级实证），它的深色模式是自己换肤画出来的，压根不进 UIKit 的 trait，
-// 所以沿视图树继承到的永远是浅色。
-//
-// UIWindowScene 的 trait 由系统直接下发，而 overrideUserInterfaceStyle 只存在于
-// UIView / UIViewController / UIWindow 上——抖音没有 API 能盖住场景那一层，取它即得真值。
-//
-// 评论面板的玻璃同源，见 DKCommentGlass.xm 的 DKApplyGlassStyle。
-//
-// override 与染色分工明确：override 只管内容着色（标题模板图、拍摄图标靠 trait 取色），
-// 玻璃材质归染色管——Clear 对 override 不敏感，实测给 platter 加 override 深色后中位亮度
-// 157.9，等于没压暗；换成染色黑 30% 才是 99.8。
+// 抖音将 window.overrideUserInterfaceStyle 固定为浅色，系统深浅色真值须取自 UIWindowScene.traitCollection。
+// override 驱动模板内容着色，Clear 玻璃明暗由染色决定。
 static UIUserInterfaceStyle gGlassStyle = UIUserInterfaceStyleUnspecified;
 
 static void DKGlassApplyStyle(UIUserInterfaceStyle style) API_AVAILABLE(ios(26.0)) {
@@ -327,11 +264,11 @@ static void DKGlassApplyStyle(UIUserInterfaceStyle style) API_AVAILABLE(ios(26.0
         gPlusKey.overrideUserInterfaceStyle = style;
         gPlusKey.effect = DKGlassMakeGlassEffect(style, YES);
     }
-    // platter 的玻璃在下一次布局里跟着重写；trait 变化未必伴随布局，主动踢一次。
+    // trait 变化未必触发布局，主动触发 platter 材质重算。
     [gDouyinBar setNeedsLayout];
 }
 
-// 挂在场景上监听，系统一切深浅色即刻改；否则只能等抖音下次布局，就是 beta3 那种「切一下页才变」。
+// 监听场景 trait 变化以即时切换深浅色。
 static void DKGlassObserveStyle(UIView *host) API_AVAILABLE(ios(26.0)) {
     UIWindowScene *scene = host.window.windowScene;
     if (!scene || scene == gObservedScene) return;
@@ -344,41 +281,24 @@ static void DKGlassObserveStyle(UIView *host) API_AVAILABLE(ios(26.0)) {
 
 #pragma mark - 内容取色
 
-// 内容的黑白极性跟【底色】走，不跟深浅色模式走：抖音首页在浅色模式下也是黑视频，消息页在
-// 深色模式下是黑底——模式说不清底色。选中/未选中的区别交给浓度（100% / 60%），这样两种极性
-// 下都保留切换指示，而不像出厂那样把「选中/未选中」当成「白/黑」两极用。
-//
-// 出厂两个色的来源（0.5.7-beta2 导出实证，见 docs/tab-bar-liquid-glass.md）：
-// · SelectedContentView 里那份 _UITabButton 的 tintColor 是白——UIKit 没写它，沿视图树继承
-//   到了 AWENormalModeTabBar.tintColor（抖音设的白），所以选中恒白、与深浅色无关。
-// · ContentView 里那份是纯黑——UIKit 按我们下发的 override trait 取。
-// 于是浅色模式下同一块玻璃上同时出现两种极性，深色模式下两者塌成同一个色。
-//
-// 选中透镜（_UITabSelectionView，CABackdropLayer）只取样背后内容（黑底页实测 #000000、
-// 白底页浅灰），不提供任何对比度保证，指望它兜底是错的。
-//
-// 两个色最终由标题图自己携带（见 DKGlassTitleImage）：beta3 实测 tint 那条路走不通。
-// 只管内容色。材质档（override 与 Clear 染色）仍归 DKGlassApplyStyle 按场景 trait 管。
+// 内容黑白极性跟随页面底色（取自抖音选中按钮文字色），选中/未选中以浓度（100% / 60%）区分。
+// 颜色直接渲染进 AlwaysOriginal 图，避免悬浮布局忽略 tint API 或继承宿主 tintColor。
 static UIImage *DKGlassTitleImage(NSString *title, UIColor *color);
 
 static UIUserInterfaceStyle gInkStyle = UIUserInterfaceStyleUnspecified;
-// 上一次分类过的宿主文字色，按指针比对做缓存——这是逐帧路径，指针没变就不必再解析一次。
+// 宿主文字色指针缓存，避免逐帧重复解析。
 static UIColor *gInkHostColor = nil;
 static BOOL gInkHostIsLight = NO;
-// 判定用到的宿主色描述，只给探针看。
+// 诊断计数与取色来源，供状态接口输出。
 static NSString *gInkSource = nil;
-// 事件计数，只给探针看。beta3 就是因为只有快照没有事件，才要交叉比对两行才看出样本是过期的。
 static NSUInteger gInkResolveCount = 0;    // 真正重新解析过宿主色的次数
 static NSUInteger gInkApplyCount = 0;      // 档位真的变了、重渲染过标题图的次数
 static NSUInteger gInkColorHits = 0;       // textColorChangedWithSelectedStatus: 命中次数
 static NSUInteger gInkStatusHits = 0;      // tabbarStatusDidChanged:animated: 命中次数
-// 已经写给拍摄图标的档位。按档位比对而不是按颜色比对：那是逐帧路径，UIColor 的相等性
-// 一旦对不上就会每帧重写 tintColor，白白触发 tintColorDidChange。
+// 已写入拍摄图标的极性档位，避免逐帧重写 tintColor。
 static UIUserInterfaceStyle gPlusIconInkStyle = UIUserInterfaceStyleUnspecified;
 
-// 未选中的浓度。实测：50% 在亮底只有 3.94:1 不达 AA、55% 是 4.68:1 卡线，
-// 60% 两侧分别 6.69 / 5.59。不用系统 secondaryLabel——它浅色档是 #3C3C43 而非纯黑，
-// 压在白页上只有 3.4:1。保留 alpha、底色取纯黑白，与 DKGlassInkTextColor 同一口径。
+// 未选中内容浓度（纯黑白 + 60% alpha，保证深浅底色下均有足够对比度）。
 static const CGFloat kDKInkSecondaryAlpha = 0.60;
 
 static UIColor *DKGlassInkColor(BOOL selected) {
@@ -397,19 +317,17 @@ static void DKGlassSyncPlusInk(void) {
 static UIImage *DKGlassItemImage(NSString *tabID, NSString *title, BOOL selected, UIColor *color);
 static UIImage *DKGlassCircleImage(NSString *tabID);
 
-// 按当前极性与底栏样式重渲染每个 item 的两张图。就地改 image / selectedImage，不重建 items——
-// 极性变化和切页是同一时刻，重建 items 会打断系统正在跑的透镜位移动画。
+// 就地更新 image/selectedImage，避免重建 items 打断系统透镜动画。
 static void DKGlassApplyItemImages(void) {
     if (!gBar) return;
     UIColor *selected = DKGlassInkColor(YES);
     UIColor *normal = DKGlassInkColor(NO);
     [gBar.items enumerateObjectsUsingBlock:^(UITabBarItem *item, NSUInteger index, __unused BOOL *stop) {
-        // 标题不另存一份：建 item 时就写进 accessibilityLabel 了，跟着 item 走不会失配。
         NSString *title = item.accessibilityLabel;
         if (title.length == 0) return;
         id tabID = index < gItemTabIDs.count ? gItemTabIDs[index] : nil;
         if (![tabID isKindOfClass:NSString.class]) tabID = nil;
-        // 圆键显示选中项的图：文字样式也要换成图标。其余项不动，胶囊形变时保持原样。
+        // 收缩态圆键显示选中项图标，其余项保持原样。
         if (gCollapsed && item == gBar.selectedItem && DKTabBarHasIcon(tabID)) {
             item.image = item.selectedImage = DKGlassCircleImage(tabID);
             return;
@@ -419,14 +337,8 @@ static void DKGlassApplyItemImages(void) {
     }];
 }
 
-// 底色明暗只有抖音自己知道：它每页都重算自绘按钮的文字色（首页白、浅色消息 #161823、
-// 深色消息白），那就是「这一页底色是什么」的现成答案，而且是抖音自己保证读得清的答案。
-// 这条判据还能修一个 trait 修不了的偏差：抖音把 window 的 override 钉死为浅色、深色模式是
-// 自己换肤画的、不进 UIKit trait，跟场景 trait 等于跟系统，抖音单独锁深色时会取错。
-//
-// 只取【选中】那颗按钮：未选中那颗可能是中灰或半透明，按明度分类会判错。
-// 直接从抖音的按钮数组里找，不依赖 gItemButtons——那样取色就得排在 DKGlassSyncItems 之后，
-// 而标题图要按极性渲染，必须先定极性。拍摄按钮的 validIndex 同样是 0，按 type 排除掉。
+// 读取抖音当前选中按钮文字色作为页面底色明暗判据（排除拍摄按钮，未选中按钮可能半透明）。
+// 直接遍历按钮数组，以便在 DKGlassSyncItems 渲染标题图前先定极性。
 static UIColor *DKGlassHostTitleColor(NSArray *buttons, NSInteger selectedIndex) {
     for (id button in buttons) {
         UIView *view = [button isKindOfClass:UIView.class] ? button : nil;
@@ -452,13 +364,12 @@ static UIUserInterfaceStyle DKGlassInkStyleFor(NSArray *buttons, NSInteger selec
     // 宿主给的可能是动态色，按当前场景解析后才是真值。
     UIColor *resolved = [host resolvedColorWithTraitCollection:
         [UITraitCollection traitCollectionWithUserInterfaceStyle:fallback]];
-    // 切页过渡里抖音会把文字整体淡出，那一帧的色不能用来判极性，保持上一次的结论。
+    // 切页淡出过渡帧不作为极性样本。
     if (CGColorGetAlpha(resolved.CGColor) < 0.5) {
         gInkSource = [NSString stringWithFormat:@"样本 alpha 过低（%@），保持上次结论", resolved];
         return gInkStyle != UIUserInterfaceStyleUnspecified ? gInkStyle : fallback;
     }
 
-    // 宿主用黑系文字 → 这一页底色偏亮 → 我们也用黑系。
     gInkHostColor = host;
     gInkHostIsLight = DKGlassColorIsInk(resolved);
     gInkSource = [NSString stringWithFormat:@"宿主文字色 %@", resolved];
@@ -466,12 +377,8 @@ static UIUserInterfaceStyle DKGlassInkStyleFor(NSArray *buttons, NSInteger selec
     return gInkHostIsLight ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
 }
 
-// 与 DKGlassApplyStyle 同样的纪律：档位没变就什么都不做。
-// 不写 tintColor / unselectedItemTintColor：0.5.7-beta4 导出实证前者对 AlwaysOriginal 的
-// 标题图无效（浅色模式首页那份里未选中副本的 tintColor 是 trait 推出的黑，字却按我们烤进
-// 图里的白 60% 渲染，实测 RGB 166 = 0.6×255 + 0.4×32），后者根本不被悬浮 provider 采纳。
 static void DKGlassApplyInk(UIUserInterfaceStyle style) {
-    // gBar 的判定放在记录档位之前：没底栏可写就不能把档位记下来，否则下次同档会被跳过。
+    // 仅在 gBar 存在时记录档位，避免空写后下次同档跳过。
     if (style == UIUserInterfaceStyleUnspecified || !gBar || style == gInkStyle) return;
     gInkStyle = style;
     gInkApplyCount++;
@@ -493,14 +400,8 @@ NSString *DKGlassInkStatus(void) {
 
 #pragma mark - 标题图
 
-// iOS 26 悬浮底栏按「图标在上、标签在下」排版，只给标题时图标槽空着、标题落到按钮底部；
-// titlePositionAdjustment 属于旧版层叠布局，悬浮 provider 完全忽略（实测给到 -168 仍纹丝
-// 不动）。故把标题渲染成模板图当图标用、标题置空，由系统把它当图标居中。
-// 颜色直接烤进图里、走 AlwaysOriginal，不留给任何 tint API 决定：0.5.7-beta3 实测
-// `unselectedItemTintColor` 不被悬浮 provider 采纳（截图逐像素量到未选中字仍是纯白
-// L=0.965，而白 60% 压在 L=0.019 的胶囊上应为 L≈0.32），选中与未选中因此毫无区别。
-// 两张图字形与字号完全相同，只有颜色和浓度不同，所以尺寸一致、胶囊宽度不会跳。
-// 字重取 Semibold：玻璃胶囊上压着的内容要够重，太细在半透明底上会发糊。
+// 悬浮布局按「图标在上、标题在下」排版且忽略 titlePositionAdjustment 与 unselectedItemTintColor；
+// 将标题烤色渲染为 AlwaysOriginal 图标（title 置空）以实现居中与双态浓度区分。
 static UIImage *DKGlassTitleImage(NSString *title, UIColor *color) {
     UIFont *font = [UIFont systemFontOfSize:kDKTitleFontSize weight:UIFontWeightSemibold];
     CGFloat width = [title sizeWithAttributes:@{ NSFontAttributeName: font }].width;
@@ -572,8 +473,7 @@ static UIImage *DKGlassItemImage(NSString *tabID, NSString *title, BOOL selected
 
 #pragma mark - 拍摄图标
 
-// 取抖音当前真实显示的拍摄图标。别的插件替换图标改的正是这个 image view，故天然跟随
-//（UIButton 自己的 state image 也经 imageView 渲染，同样命中）。
+// 读取抖音拍摄按钮当前显示的源图标。
 static UIImage *DKGlassPlusSourceIcon(UIView *button) {
     for (UIView *subview in button.subviews) {
         if (![subview isKindOfClass:UIImageView.class]) continue;
@@ -583,8 +483,7 @@ static UIImage *DKGlassPlusSourceIcon(UIView *button) {
     return nil;
 }
 
-// 按 alpha 裁掉四周透明留白。抖音给的图是 75×49 而字形只有约 33×30，直接缩进圆键会小到看不清；
-// 裁完再排版，换了图标也自适应，不必写死内缩。
+// 裁掉源图四周透明留白，使字形在圆键内自适应居中。
 static UIImage *DKGlassTrimTransparent(UIImage *image) {
     CGRect opaque = DKImageOpaquePixelRect(image);
     if (CGRectIsNull(opaque)) return image;   // 无位图或整张全透明，原样返回
@@ -599,9 +498,7 @@ static UIImage *DKGlassTrimTransparent(UIImage *image) {
     return result;
 }
 
-// 图标同样走模板图：抖音会随页面在白/黑两版图标间切换，只取 alpha 则两版形状一致，
-// 着色跟内容极性走（见「内容取色」），黑视频上不会出现看不见的黑图标。
-// 各档内缩按默认直径调定，「拍摄键大小」缩放圆键时同比例缩放。
+// 拍摄图标内缩按「拍摄键大小」等比缩放。
 CGFloat DKGlassPlusIconInset(void) {
     CGFloat inset = kDKPlusIconInset;
     switch (DKPlusCurrentStyle()) {
@@ -613,8 +510,6 @@ CGFloat DKGlassPlusIconInset(void) {
     return inset * DKGlassSizeFactor(DKKeyGlassTabBarPlusSize);
 }
 
-// 拍摄圆键的图按「拍摄按钮」选项出：默认镜像抖音原图；新图标 / 新双色图标为照相机，
-// 双色在机身下垫一层青红；自定义图片用用户的圆形图。
 static void DKGlassSyncPlusIcon(UIView *button) {
     DKPlusStyle style = DKPlusCurrentStyle();
     if (style != gPlusStyleApplied) {
@@ -625,8 +520,7 @@ static void DKGlassSyncPlusIcon(UIView *button) {
     BOOL brand = style == DKPlusStyleBrand;
     if (gPlusAccent.isHidden == brand) gPlusAccent.hidden = !brand;
 
-    // 自定义图标是用户选的照片，两道加工都要跳过：模板化只取 alpha，会把彩色抹成单色块；
-    // 圆形 alpha 已在裁剪时烘进图内，再裁一次透明包围盒会毁掉 3pt 均匀留边的前提。
+    // 自定义圆形图保留原色与既有圆外留白，跳过模板化与裁边。
     if (style == DKPlusStyleCustom) {
         UIImage *custom = DKPlusIconCustom();
         if (custom == gPlusSourceIcon) return;
@@ -686,9 +580,7 @@ static void DKGlassSyncPlusIcon(UIView *button) {
     if (!controller || index == NSNotFound || index >= gItemButtons.count) return;
 
     id button = gItemButtons[index];
-    // 切页必须走抖音自己的按钮点击回调。直接写 selectedIndex 会被它的 override 吞掉——
-    // 实测底栏选中态变了、抖音的 selectedIndex 仍是 0、页面也没换，只是「看着切了」。
-    // 连手势一并原样回传，抖音据此构造点击上下文，与真实点按走完全相同的路径。
+    // 必须走抖音按钮点击回调并回传原手势，直接改 selectedIndex 不会切页。
     SEL selector = NSSelectorFromString(kDKTabClickSelector);
     if ([controller respondsToSelector:selector]) {
         ((void (*)(id, SEL, id, id))objc_msgSend)(controller, selector, button,
@@ -765,11 +657,9 @@ static void DKGlassInstallItems(NSArray<UITabBarItem *> *items) {
     gBarHost.viewControllers = pages;
 }
 
-// 抖音的按钮数组本身就是视觉顺序，直接照抄；拍摄入口按 type 认出来单独交给圆键，
-// 其余按 validIndex 映射到 tab。
-//
-// 分两段走：先用一轮廉价循环算出内容签名，签名没变就不碰 items。渲染标题图并不便宜，
-// 而这个函数每次底栏布局都会跑一遍。返回值表示 items 是否真的重建过。
+// 抖音的按钮数组就是视觉顺序：拍摄入口按 type 单独交给圆键，其余按 validIndex 映射到 tab。
+// 先算内容签名，没变就不碰 items——渲染标题图不便宜，而本函数每次底栏布局都跑。
+// 返回值表示 items 是否真的重建过。
 static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
     NSMutableArray<NSString *> *titles = [NSMutableArray array];
     NSMutableArray<NSNumber *> *kinds = [NSMutableArray array];
@@ -844,12 +734,9 @@ static BOOL DKGlassSyncItems(UITabBarController *controller, NSArray *buttons) {
     return rebuilt;
 }
 
-// 其他插件（DYYY 等）改标题、隐红点都发生在按钮的子视图里，而 UIKit 的布局遍历是父先子后，
-// 抖音底栏那一轮读到的必然是它们改写前的旧值；改标题本身又不会让底栏重新布局，不补这一次
-// 就会一直停在旧内容。
-//
-// 延到主队列再读，而不是在子视图的 hook 里直接读：谁的 hook 在外层取决于插件加载顺序，
-// 只有等整轮布局结束才保证读到最终值。gPendingMirror 让一轮布局最多排一次。
+// 外部写标题、隐红点发生在按钮的子视图里，而 UIKit 布局遍历父先子后，底栏那一轮读到的必是
+// 改写前的旧值；改标题本身不触发重排，不补读就会一直停在旧内容。延到主队列、等整轮布局
+// 结束再读，避免依赖外部 hook 的加载顺序；gPendingMirror 让一轮布局最多排一次。
 static BOOL gPendingMirror = NO;
 
 static void DKGlassScheduleMirror(void) {
@@ -872,11 +759,9 @@ static void DKGlassScheduleMirror(void) {
 
 #pragma mark - 拍摄圆键
 
-// interactive 是 iOS 26 玻璃自带的触摸反馈（按压形变），不需要我们画任何东西；
-// capsuleConfiguration 作用在正方形 frame 上即为正圆。
-// 触发用铺满的透明 UIButton：touchUpInside 同时满足「轻点触发」与「长按后松手仍触发」。
-// 材质与胶囊同为 Clear（见 DKGlassMakeGlassEffect）——胶囊清透了圆键必须跟上，
-// 否则又是「胶囊清透、圆键磨砂」的割裂。
+// interactive 是玻璃自带的按压反馈，无需自绘；capsuleConfiguration 作用在正方形 frame 上即为正圆。
+// 触发用铺满的透明 UIButton：touchUpInside 同时满足轻点触发与长按后松手仍触发。
+// 材质必须与胶囊同档，否则会出现胶囊清透、圆键磨砂的割裂。
 static UIVisualEffectView *DKGlassMakePlusKey(id target) API_AVAILABLE(ios(26.0)) {
     UIVisualEffectView *key =
         [[UIVisualEffectView alloc] initWithEffect:DKGlassMakeGlassEffect(gGlassStyle, YES)];
@@ -945,10 +830,9 @@ static UIView *DKGlassFindCollapsePlatter(void) {
 
 #pragma mark - 几何
 
-// 悬浮胶囊的几何口径（40.7.0 / iOS 27 实测，见 docs/tab-bar-removal.md）：
-// · 胶囊宽 = min(自然宽, UITabBar 宽 − 2×内缩)，在 UITabBar 内居中。内缩是 UIKit 内部常量，没有 API。
-// · 每颗 _UITabButton 宽 b、首颗距胶囊左缘 pad；自然排布时相邻间距为 b − 2·pad，压缩时间距线性收窄。
-// 这些量都从实物上量，量到之前用兜底值。
+// 悬浮胶囊几何：胶囊宽 = min(自然宽, UITabBar 宽 − 2×内缩)，在 UITabBar 内居中；内缩是 UIKit 内部常量，无 API 可取。
+// 每颗 _UITabButton 宽 b、首颗距胶囊左缘 pad，自然排布时相邻间距为 b − 2·pad，压缩时线性收窄。
+// 这些量从实际布局测量，测量就绪前用兜底值。
 typedef struct {
     CGFloat buttonWidth;   // b
     CGFloat buttonPad;     // pad
@@ -1024,10 +908,9 @@ static BOOL DKGlassMeasure(UIView *platter, NSUInteger count) {
     return changed;
 }
 
-// 胶囊宽度跟着 4+1 参考态走：参考态是 reference 个项目、右侧有拍摄圆键、整组占满底栏两侧内缩之间。
-// 由参考态得出相邻间距，少几项就少几个间距——每项的大小与位置间隔都与参考态相同，不拉长。
-// 「胶囊长度」按比例缩放参考态宽度，间距随之等比变化，由 UIKit 等距排布；间距最大到自然间距，
-// 放大到自然宽后不再变长。
+// 胶囊宽度跟着 4+1 参考态走：参考态是 reference 个项目、右侧有拍摄圆键、整组占满两侧内缩之间。
+// 由参考态得出相邻间距，少几项就少几个间距，每项大小与位置间隔都不变、不拉长。
+// 「胶囊长度」按比例缩放参考态宽度，间距等比变化由 UIKit 等距排布；放大到自然宽后不再变长。
 static CGFloat DKGlassCapsuleWidth(NSUInteger count, NSUInteger reference, CGFloat barWidth, CGFloat length) {
     CGFloat single = gMetrics.buttonWidth + 2.0 * gMetrics.buttonPad;
     CGFloat naturalPitch = MAX(gMetrics.buttonWidth - 2.0 * gMetrics.buttonPad, 0.0);
@@ -1118,15 +1001,9 @@ static void DKGlassPlaceCollapsePlatter(UIView *collapse, CGFloat barWidth, CGFl
     DKGlassPrepareCollapseContent(collapse);
 }
 
-// 胶囊与拍摄圆键作为一组在抖音底栏内水平居中，项目少了只缩短胶囊、不拉长。
-// UITabBar 宽度按目标胶囊宽 + 两侧内缩写入后立即布局再量；量到的值变了就按新值再来一轮，首帧也一次到位。
-//
-// 尺寸设置：胶囊高 62pt 由 UIKit 内部决定，改 platter 或 UITabBar 的 frame 都会被写回，
-// 「胶囊高度」只能对整个 UITabBar 等比缩放，图标、文字、选中透镜随之缩放；拍摄圆键是自建视图，直接改直径。
-// 两者都以默认几何的底边为锚，离屏幕底边的距离不变。
-//
-// UITabBar 带变换后 frame 没有定义，宽度写 bounds、位置写 center。定位用实测胶囊宽，
-// 平移与缩放都不改 bounds，不会再触发重排。写入先比较，不会形成布局环。
+// 胶囊与圆键作为一组水平居中，项目少了只缩短胶囊。UITabBar 宽度按目标胶囊宽 + 两侧内缩写入后立即布局再量。
+// 胶囊高由 UIKit 决定（改 platter 或 frame 都会被写回），只能对整个 UITabBar 等比缩放；圆键是自建视图直接改直径；两者都以默认几何底边为锚。
+// 带变换后 UITabBar 的 frame 无定义，宽度写 bounds、位置写 center；写入先比较，避免形成布局环。
 static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger reference) API_AVAILABLE(ios(26.0)) {
     CGSize size = douyinBar.bounds.size;
     if (DKGlassMetricChanged(size.width, gMetricsBarWidth)) {
@@ -1208,11 +1085,9 @@ static void DKGlassLayoutGlass(AWENormalModeTabBar *douyinBar, NSUInteger refere
     DKGlassSyncPlusIcon(gPlusButton);
 }
 
-// 抖音自绘底栏的内容隐去：背景层与按钮都不可见、不接收触摸，交互交给覆盖其上的玻璃底栏。
-// 只动内容，不动底栏自身的 hidden/alpha——那是抖音的显隐状态，玻璃底栏靠继承跟随它。
-//
-// 驱动点是抖音底栏的 layoutSubviews，每帧都会走到这里，因此所有写入都必须先比较：
-// 值没变还照写会让 UITabBar 反复重新布局，把系统的选中状态与长按拖动手势冲掉。
+// 隐去抖音自绘底栏的内容（背景层与按钮不可见、不接收触摸），交互交给覆盖其上的玻璃底栏。
+// 只动内容，不动底栏自身的 hidden/alpha——那是抖音的显隐状态，玻璃底栏靠继承跟随。
+// 本函数每帧由底栏 layoutSubviews 驱动，写入必须先比较：值没变照写会反复重排，冲掉选中态与长按拖动。
 static void DKGlassSetDouyinContentVisible(AWENormalModeTabBar *douyinBar, NSArray *buttons, BOOL visible) {
     float opacity = visible ? 1.0f : 0.0f;
     NSArray *backdrops = @[ DKGlassValue(douyinBar, @"backgroundView") ?: NSNull.null,
@@ -1452,8 +1327,8 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
 
 %end
 
-// 这两个子视图是其他插件改底栏内容的落点：DYYY 在 TextView 里写 label.text 改标题，
-// 在 BadgeContainerView 里把 DUXBadge 隐掉。见 DKGlassScheduleMirror。
+// 这两个子视图是外部改写底栏内容的落点：TextView 里写 label.text 改标题，
+// BadgeContainerView 里隐掉 DUXBadge；改动后都需 DKGlassScheduleMirror 补读一次。
 %hook AWENormalModeTabBarTextView
 
 - (void)layoutSubviews {
@@ -1461,10 +1336,9 @@ UIView *DKGlassTabBarCollapsedHitView(void) {
     DKGlassScheduleMirror();
 }
 
-// 抖音写文字色的两个入口（类信息实证；首页那颗的 AWENormalModeTabBarFeedView 继承本类、
-// 不重写这两个方法，所以一处覆盖全部四颗）。挂布局读到的必然是写入之前的旧值——写色本身
-// 不触发布局，beta3 首页因此一直停在上一页的样本上。%orig 之后排一次补读，合并调度保证
-// 一轮最多跑一趟。两处各自记数：若某一个长期为 0，说明它是多余的，可以删。
+// 抖音写文字色的两个入口；AWENormalModeTabBarFeedView 继承本类且不重写这两个方法，故一处覆盖四颗。
+// 布局时读到的是写入前的旧值（写色不触发布局），%orig 之后补读一次，合并调度保证一轮最多一趟。
+// 两处各自记数：某个长期为 0 说明该入口多余。
 - (void)textColorChangedWithSelectedStatus:(BOOL)selected {
     %orig;
     gInkColorHits++;

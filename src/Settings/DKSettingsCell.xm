@@ -1,10 +1,4 @@
-//
-//  DKSettingsCell.xm
-//  设置行的 ⓘ：带说明文案的 DYKiller 项在标题文字末尾挂一个按钮，点开说明气泡。
-//  按钮挂在 contentView 上：卡片样式下标题在 containerView 里，灰显时抖音调暗的是那一层，
-//  ⓘ 不随之变暗；行未被 disableCell，灰显时按钮仍可点。
-//  破坏性项：标题由项上的 titleColor 着红色；图标在抖音配色之后换成红色版本。
-//
+// DKSettingsCell.xm — 设置行增强：标题末尾的 ⓘ 说明按钮与破坏性项的红色图标。
 
 #import "DKSettingsInternal.h"
 #import <objc/runtime.h>

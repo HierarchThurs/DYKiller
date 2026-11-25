@@ -1,43 +1,4 @@
-//
-//  DKCommentGlass.xm
-//  用 iOS 26 系统液态玻璃替换评论面板与输入框的不透明底色。
-//  默认使用自适应的 Regular，用户可切换为 Clear；两种材质都不接管文字渲染。
-//
-//  实现约束：
-//
-//  · 槽位判据是「子树里唯一不透明的背景色」——面板在 CommentContainerInnerViewController.view，
-//    输入栏与输入框各一处。不写死 frame / 层级；其他形态找不到槽位时自动不生效。
-//
-//  · Regular 不叠加任何 tint，通过玻璃视图的 overrideUserInterfaceStyle 跟随真实场景外观。
-//    Clear 浅色不染色，深色沿用 DKGlassTintForStyle 的黑色 30% 染色。
-//
-//  · 玻璃自身必须有有效圆角，宿主 masksToBounds 只是硬裁、不会给玻璃折射与高光。
-//    顶部半径取槽位实时 layer.cornerRadius 作为同心圆角下限；输入框直接取槽位半径。
-//
-//  · 新建时 effect=nil 挂载，再在转场协调器或短动画中写入 effect，走系统 materialize；
-//    禁止用 alpha 淡入（UIVisualEffectView 文档：alpha < 1 会失真甚至不显示）。
-//
-//  · 整个输入区共用一块玻璃，挂在 CommentInputContainerView 自己身上——容器才是「输入区」这个
-//    语义单位，抖音在里面怎么挪槽位（拉起艾特面板时底色槽整体下移、腾出顶上 120pt）都不影响
-//    覆盖范围。容器内的不透明底（底色槽、艾特面板、表情面板及其 tab 条）统一按满幅清扫清掉。
-//
-//  · 主面板玻璃让位到输入区顶边——两块上下拼接、互不重叠。回复态输入栏跳到面板中段、与评论
-//    列表整段重叠，只清成透明会直接看见评论行；而玻璃叠玻璃是一整块肉眼可见的亮度台阶
-//    （实测见 docs/comment-panel-liquid-glass.md）。让位只让「能证明被盖住」的那一段，
-//    判据不成立一律回满幅，不会留洞；输入区盖到槽位顶边之上时主面板玻璃整块隐藏。
-//    输入框保持独立一块，不使用 UIGlassContainerEffect（嵌套会被合并成同一形状）。
-//
-//  · 小表情栏住在 UITextEffectsWindow 里，够不着也不必够——它的矩形正好落在输入区玻璃之内，
-//    只清掉自己的不透明底色，透出来的就是同一块玻璃。有两种形态：AWECommentMiniEmoticonPanelView，
-//    以及零评论时的发布引导栏 AWECommentPublishGuidanceView（白底由输入区在键盘弹出 / 收起时写入）。
-//
-//  · 热更新的「不透明绘制优化」从抖音自己的 AB 网关关掉，等于把收到热更新的设备退回没收到的
-//    那个状态。不碰文字颜色、字形、图层与 opaque。
-//
-//  · 深浅色从 UIWindowScene 的 trait 取：抖音把 window override 钉死为浅色。
-//  · interactive 恒为 YES；玻璃不参与 hit-test，触摸源重定向到对应槽位及其子树。
-//  · 主面板若已有其他插件的 effect view，整项让行，只移除自身创建的视图。
-//
+// DKCommentGlass.xm — 评论面板与输入区的液态玻璃材质替换，主面板与输入区玻璃上下拼接让位。
 
 #import "DouyinHeaders.h"
 #import "DKCommentGlass.h"
@@ -53,7 +14,6 @@
 #import <math.h>
 #import <objc/runtime.h>
 
-// 依赖的抖音类名集中在此，抖音改名时只改这里。
 static NSString *const kDKInnerControllerClass =
     @"AWECommentPanelContainerSwiftImpl.CommentContainerInnerViewController";
 static NSString *const kDKInputContainerClass =
@@ -61,14 +21,11 @@ static NSString *const kDKInputContainerClass =
 static NSString *const kDKFoldDisplayClass =
     @"AWECommentPanelListSwiftImpl.CommentFoldDisplayView";
 
-// 输入栏底色槽的尺寸比对容差。
 static const CGFloat kDKSlotSizeTolerance = 0.5;
-// 槽位尚未写入圆角时的顶部半径下限，保证玻璃有效半径 > 0。
+// 槽位无圆角时的顶部半径下限，避免有效圆角为 0 失去折射高光。
 static const CGFloat kDKTopRadiusFloor = 8.0;
-// 没有可复用的页面转场时，材质更换使用这个短动画。
 static const NSTimeInterval kDKGlassAnimationDuration = 0.25;
-// 满幅底色清扫的深度上限：主面板要一路走到 Cell 里（第 12 层左右）；输入栏容器最深只到表情
-// 面板的 tab 条（第 6 层），收窄一点也把表情面板展开时的遍历成本关住。判据见 DKIsCoverCandidate。
+// 满幅底色清扫深度上限：主面板需覆盖至 Cell 内，输入栏容器仅到表情面板 tab 条。
 static const NSUInteger kDKPanelCoverWalkDepth = 14;
 static const NSUInteger kDKInputCoverWalkDepth = 8;
 static const CGFloat kDKCoverMinHeight = 8.0;
@@ -82,27 +39,20 @@ static char kGlassClearModeKey;         // 玻璃：当前 effect 是否按 Clea
 static char kGlassMaterializingKey;     // 玻璃：已排入 materialize，防止重复排队
 static char kFoldMaskedHiddenKey;       // 被折叠条盖住的兄弟：抖音原本的 hidden
 
-// 本次会话是否接管过槽位。开关一直关着的用户不必为每帧的查找与还原付出代价。
+// 会话内是否接管过槽位，用于未开启时跳过查找与还原。
 static BOOL gEverAttached = NO;
-// 所有在场的玻璃层，供深浅色切换时统一更新。
 static NSHashTable *gGlassCarriers = nil;
-// 已清过底色的满幅遮盖层，关开关时还原。
 static NSHashTable *gClearedCovers = nil;
-// 被折叠提示条盖住、由我们代抖音藏起来的兄弟视图，关开关时还原。
 static NSHashTable *gFoldMaskedViews = nil;
-// 已挂上深浅色监听的场景，避免重复注册。
 static __weak UIWindowScene *gObservedScene = nil;
-// 拦下「不透明绘制优化」网关的次数，只给调试探针读。
 static NSUInteger gRenderOptimizeBlocks = 0;
-// 最近接管的面板槽位与输入框槽位，只给调试探针读。
 static __weak UIView *gLastPanelSlot = nil;
 static __weak UIView *gLastFieldSlot = nil;
-// 最近接管的输入栏容器。主面板玻璃的让位判据、小表情栏的清色判据都以它那块玻璃为准。
+// 最近接管的输入栏容器，用作主面板让位与小表情栏清色的覆盖基准。
 static __weak UIView *gLastInputContainer = nil;
-// 在场的输入区小控件栏：有评论时是小表情栏，零评论时是发布引导栏，两者同形、可同时在世。
-// 只做弱引用登记，随键盘来去；玻璃可能比它们后到，同步时补清一次。
+// 在场的输入区附件栏（小表情栏 / 发布引导栏），同步时按输入区玻璃覆盖范围清底色。
 static NSHashTable<UIView *> *gEmoticonBars = nil;
-// 最近同步过的评论控制器，供小表情栏那条补救路径回调同步（见 DKCommentEmoticonHook）。
+// 最近同步的评论控制器，供附件栏路径触发补同步。
 static __weak UIViewController *gLastController = nil;
 
 UIView *DKCommentGlassCurrentSlot(void) {
@@ -216,13 +166,7 @@ static void DKInstallGlassEffect(UIVisualEffectView *glass, UIGlassEffect *effec
     objc_setAssociatedObject(glass, &kGlassClearModeKey, @(clear), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-// 判据只看真正进入 effect 的三样：Regular/Clear 档位、tint、interactive。**场景外观不在其中**
-// ——Regular 的 tint 恒为 nil，换外观时 DKMakeCommentGlassEffect 造出来的 effect 与在用的
-// 逐字段相同，0.5.5 把外观也算进判据，于是每次切深浅色都拿一份一模一样的 effect 去换掉活着的
-// 材质。外观现在只走 overrideUserInterfaceStyle。纯粹是省掉一次无谓的材质重建：
-// 「换 effect 会打死材质」在 iOS 26.5 模拟器上没能复现（探针见
-// debug/details/0.5.6/glass-restyle-probe/，swap / override / reparent 三条路径读数一致），
-// 全屏切外观那条最后查明是全屏容器底色被重刷，与材质无关。
+// 仅当 Regular/Clear 档位、tint 或 interactive 变化时重建 effect；深浅外观通过 overrideUserInterfaceStyle 更新。
 static BOOL DKGlassNeedsAppearance(UIVisualEffectView *glass, BOOL clear, UIUserInterfaceStyle style)
     API_AVAILABLE(ios(26.0)) {
     UIGlassEffect *current = [glass.effect isKindOfClass:UIGlassEffect.class]
@@ -235,7 +179,6 @@ static BOOL DKGlassNeedsAppearance(UIVisualEffectView *glass, BOOL clear, UIUser
     return !DKColorsEqual(current.tintColor, DKCommentGlassTint(clear, style));
 }
 
-// 外观切换只改 overrideUserInterfaceStyle；只有 Regular/Clear 档位或 tint 真的变了才重建 effect。
 static void DKApplyGlassStyle(UIUserInterfaceStyle style, BOOL animated) API_AVAILABLE(ios(26.0)) {
     if (style == UIUserInterfaceStyleUnspecified) return;
     gGlassStyle = style;
@@ -260,7 +203,7 @@ static void DKApplyGlassStyle(UIUserInterfaceStyle style, BOOL animated) API_AVA
     });
 }
 
-// 挂在场景上监听，系统一切深浅色即刻改；否则只能等抖音下次布局。
+// 挂在场景上监听深浅色：系统一切换就重配，否则只能等抖音下一次布局才更新。
 static void DKObserveGlassStyle(UIView *host) API_AVAILABLE(ios(26.0)) {
     UIWindowScene *scene = host.window.windowScene;
     if (!scene || scene == gObservedScene) return;
@@ -279,8 +222,7 @@ static BOOL DKIsSlotCandidate(UIView *view) {
         || DKColorIsOpaque(view.backgroundColor);
 }
 
-// 整棵跳过 effect view：底色槽接管之后玻璃就挂在它里面，UIKit 那套内部视图里既有满幅的、
-// 也有带圆角的，扫进来会被当成第二个槽位。别的插件的 effect 同理，也不该往里认。
+// 跳过 UIVisualEffectView 子树，避免扫入玻璃内部视图或其他插件的 effect 层。
 static void DKCollectSlotCandidates(UIView *view, NSUInteger depth, NSMutableArray<UIView *> *candidates) {
     if (depth > 4) return;
     for (UIView *subview in view.subviews) {
@@ -290,7 +232,6 @@ static void DKCollectSlotCandidates(UIView *view, NSUInteger depth, NSMutableArr
     }
 }
 
-// 半屏与全屏复用同一个评论控制器；槽位按结构解析，认不出时不接管。
 static UIView *DKPanelSlot(UIViewController *controller) {
     UIViewController *inner = DKChildControllerNamed(controller, kDKInnerControllerClass);
     return inner.isViewLoaded ? inner.view : nil;
@@ -305,8 +246,7 @@ static UIView *DKInputContainer(UIViewController *controller) {
     return nil;
 }
 
-// 输入栏里只剩一个要单独接管的槽位：输入框那枚圆角胶囊。
-// 整个输入区的底（底色槽、艾特面板、表情面板）由容器那一块玻璃统一垫，见 DKSyncInputGlass。
+// 仅解析输入框圆角胶囊槽位；输入区整体底色由容器玻璃统一覆盖。
 static UIView *DKInputFieldSlot(UIView *container) {
     if (!container) return nil;
 
@@ -315,10 +255,10 @@ static UIView *DKInputFieldSlot(UIView *container) {
 
     CGSize size = container.bounds.size;
     for (UIView *candidate in candidates) {
-        // 铺满容器的是底色槽、艾特面板或表情面板，都不是胶囊——它们由容器那块玻璃统一垫。
+        // 跳过满宽底色槽与子面板，仅匹配非满宽胶囊。
         CGSize candidateSize = candidate.bounds.size;
         if (fabs(candidateSize.width - size.width) <= kDKSlotSizeTolerance) continue;
-        // 发送键之类的圆角控件也有底色，胶囊本身从来不是控件。
+        // 排除圆角控件（如发送键），输入框胶囊本身不是 UIControl。
         if ([candidate isKindOfClass:UIControl.class]) continue;
         if (candidate.layer.cornerRadius > 0.0) return candidate;
     }
@@ -327,21 +267,19 @@ static UIView *DKInputFieldSlot(UIView *container) {
 
 #pragma mark - 玻璃层
 
-// 玻璃要垫在抖音内容之下。其他插件遍历子视图后可能改动层级，每轮校验一次，顺序对就不动。
 static void DKEnsureBackmost(UIView *slot, UIView *glass) {
     if (slot.subviews.firstObject == glass) return;
     [slot insertSubview:glass atIndex:0];
 }
 
 typedef NS_ENUM(NSUInteger, DKGlassShape) {
-    // 上圆下方：主面板；顶部半径跟槽位实时 cornerRadius。
+    // 上圆下方（主面板），顶部半径跟随槽位 cornerRadius。
     DKGlassShapeTopRounded = 0,
-    // 跟随槽位实时 cornerRadius：输入框那枚控件。常驻态它的半径正好是半高，本来就是胶囊。
+    // 输入框圆角，跟随槽位 cornerRadius。
     DKGlassShapeField,
-    // 输入栏容器，平角：它与主面板玻璃上下拼接，顶边给圆角会在两角露出原始视频。
+    // 输入栏容器平角，与主面板上下拼接避免两角漏出视频。
     DKGlassShapeBarFlat,
-    // 输入栏容器，上圆下方：艾特 / 表情面板把输入区顶出主面板之后，顶边成了露在视频上的自由边，
-    // 原生那条盖条就是 8pt 圆角。
+    // 输入栏容器顶边超出主面板时改用上圆角。
     DKGlassShapeBarRounded,
 };
 
@@ -352,11 +290,7 @@ static BOOL DKGlassShapeIsBar(DKGlassShape shape) {
 static void DKSyncPanelGlassHeight(void);
 static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth);
 
-// 输入栏那块玻璃。它带 FlexibleWidth|FlexibleHeight，输入栏容器在常驻态与回复态之间
-// 改尺寸（82 ↔ 545）时 UIKit 会跟着改它的 bounds，于是本回调必然被调用一次。
-// 主面板玻璃的让位高度就在这里重算：改输入栏几何的那次布局与重算主面板的那次是同一次，
-// 结构上无法失步——这正是「主面板截到输入栏顶边」这条路以前会留洞的原因。
-// 这里改的是另一棵子树里的视图（主面板玻璃），不改自身 frame，不会形成布局环。
+// 输入栏容器尺寸变化时同步重算主面板让位高度（不改自身 frame），并补扫新出现的满幅底色。
 @interface DKCommentBarGlassView : DKGlassFlexView {
     CGSize _dkSweptSize;   // 上次补扫时的容器尺寸，只在形态真的变了时再扫
 }
@@ -368,9 +302,7 @@ static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth);
     [super layoutSubviews];
     DKSyncPanelGlassHeight();
 
-    // 尺寸变了 = 输入区换了形态（艾特面板 / 表情面板出现或收起）。新露出来的那一块若在玻璃
-    // 出现**之前**就被抖音画过底色，取色口那道拦截赶不上，按形态变化补扫一次。
-    // 只认尺寸变化：layoutSubviews 本身可能被调很多次，而形态切换一共就那么几次。
+    // 尺寸变化代表输入区形态切换（展开/收起艾特或表情面板），补扫容器内满幅不透明底色。
     CGSize size = self.bounds.size;
     if (CGSizeEqualToSize(size, _dkSweptSize)) return;
     _dkSweptSize = size;
@@ -379,32 +311,26 @@ static void DKClearCoverLayers(UIView *slot, NSUInteger maxDepth);
 
 @end
 
-// 先以 nil effect 建好视图；挂上视图树并完成几何后再走系统 materialize。
-// 用 DKGlassFlexView 而不是裸 UIVisualEffectView：它多一条触摸源重定向，除此之外行为一致。
+// 以 nil effect 挂载，几何就位后再 materialize；禁止用 alpha 淡入：alpha < 1 会让玻璃失真甚至不显示。
 static UIVisualEffectView *DKMakeGlassShell(DKGlassShape shape) API_AVAILABLE(ios(26.0)) {
     Class shellClass = DKGlassShapeIsBar(shape) ? DKCommentBarGlassView.class : DKGlassFlexView.class;
     DKGlassFlexView *glass = [[shellClass alloc] initWithEffect:nil];
     glass.userInteractionEnabled = NO;
     glass.alpha = 1.0;
-    // 输入框与输入栏都会在常驻态与回复态之间改变尺寸；交给 UIKit 按槽位 bounds 自动跟随。
     glass.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     return glass;
 }
 
-// 顶部：同心圆角 + 槽位实时半径作下限，保证折射与高光所需的有效圆角。
-// 胶囊：系统 capsuleConfiguration，正方形/扁矩形上都保证有效圆角 > 0。
+// 圆角必须写在玻璃自身的 cornerConfiguration 上：宿主 masksToBounds 只会硬裁，玻璃得不到折射与高光。
 static void DKApplyGlassShape(UIVisualEffectView *glass, UIView *slot, DKGlassShape shape)
     API_AVAILABLE(ios(26.0)) {
-    // cornerConfiguration 是 nonnull，且形状会在 BarFlat / BarRounded 之间来回切，
-    // 必须显式写回 0 半径，不能留着上一次的圆角。
+    // BarFlat 与 BarRounded 间切换必须显式写回 0 半径，不能留着上一次的圆角。
     if (shape == DKGlassShapeBarFlat) {
         glass.cornerConfiguration =
             [UICornerConfiguration configurationWithUniformRadius:[UICornerRadius fixedRadius:0.0]];
         return;
     }
-    // 输入框：跟随抖音写在槽位上的圆角，不写死 capsule。抖音恒写 18——常驻 36pt 高时它等于半高、
-    // 观感就是胶囊；加图或多行涨到 124pt 时它是圆角矩形。而文字与图片缩略图是槽位的**兄弟视图**，
-    // 画在玻璃上面、不受槽位裁剪，写死 capsule 会把两侧收进 62pt，把它们甩到玻璃外面。
+    // 输入框跟随槽位 cornerRadius 而非写死 capsule，避免多行/加图拉高后两端过圆切出兄弟文字与缩略图。
     if (shape == DKGlassShapeField) {
         CGFloat radius = slot.layer.cornerRadius;
         glass.cornerConfiguration = radius > 0.0
@@ -422,7 +348,6 @@ static void DKApplyGlassShape(UIVisualEffectView *glass, UIView *slot, DKGlassSh
                                                bottomRightRadius:nil];
 }
 
-// 仅在 effect 仍为 nil 时写入，让系统 materialize 动画跑一次。
 static void DKMaterializeGlass(UIVisualEffectView *glass, UIViewController *controller)
     API_AVAILABLE(ios(26.0)) {
     if (!glass || glass.effect || [objc_getAssociatedObject(glass, &kGlassMaterializingKey) boolValue]) return;
@@ -440,13 +365,11 @@ static void DKMaterializeGlass(UIVisualEffectView *glass, UIViewController *cont
         glass.overrideUserInterfaceStyle = DKGlassOverrideStyle(clear, style);
         DKInstallGlassEffect(glass, DKMakeCommentGlassEffect(clear, style), clear);
         objc_setAssociatedObject(glass, &kGlassMaterializingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        // 让位判据要求输入栏玻璃已写入 effect，而 effect 是在几何之后才写的（转场协调器那条路
-        // 还会推迟到转场里）。这里补算一次，主面板才不会一直停在满幅、与输入栏叠成一块台阶。
+        // effect 写入晚于布局，materialize 后补算主面板让位高度，避免双层玻璃重叠。
         DKSyncPanelGlassHeight();
     });
 }
 
-// 记下并清掉槽位的不透明底色。返回 NO 表示这个槽位不该接管——它本来就没有底色。
 static BOOL DKClearSlotColor(UIView *slot) {
     if (objc_getAssociatedObject(slot, &kSlotOriginalColorKey)) {
         if (DKColorIsOpaque(slot.backgroundColor)) slot.backgroundColor = UIColor.clearColor;
@@ -460,16 +383,7 @@ static BOOL DKClearSlotColor(UIView *slot) {
     return YES;
 }
 
-// 铺满槽位的不透明容器会盖住垫在最底层的玻璃。只动满幅容器，不动文字/按钮/图片。
-//
-// 热更新那一套「不透明绘制优化」刷出来的底色**不归这里管**，由 AB 网关在源头关掉
-// （见文件末尾 DKCommentRenderOptimizeHook）。beta1 曾在这里加过一整套按面板底色匹配、
-// 连 UILabel 一起清的逻辑，热更设备 8 份导出实测**一次都没触发过**（网关挡住了绘制，
-// 列表与 label 根本没被刷色），已整层删除。
-//
-// 这条结构判据仍然要留：未热更设备上抖音会在列表内容底边放一块满幅不透明垫底块
-// （实测 428×200 纯黑、无子视图，挂在 clipsToBounds 的 tab 内容列表里），
-// 不清的话往下拉过头会露出一条黑带，与热更新无关，网关管不到。
+// 折叠提示条视图类；Swift 实现的类名带点，首次取用时缓存。
 static Class DKFoldDisplayClass(void) {
     static Class cls = Nil;
     static dispatch_once_t once;
@@ -502,6 +416,7 @@ static void DKClearCoverColor(UIView *view) {
     view.backgroundColor = UIColor.clearColor;
 }
 
+// 清扫满幅不透明容器底色（如列表底边垫底块、输入区子面板底色），跳过文字、控件与图片视图。
 static void DKWalkClearCovers(UIView *view, UIView *slot, NSUInteger depth, NSUInteger maxDepth) {
     if (depth > maxDepth) return;
     for (UIView *sub in view.subviews) {
@@ -530,13 +445,12 @@ static void DKRestoreAllCovers(void) {
     for (UIView *view in views) DKRestoreCoverColor(view);
 }
 
-// 接管一个槽位：清掉它的不透明底色，在最底层插一层玻璃壳。
-// requireOpaque：输入框胶囊必须本来有底色；主面板槽位按类名认定，底色透明也要挂。
-// 返回 nil 表示这个槽位不该接管——已被别的插件插了玻璃，或（输入框）没有底色。
+// 槽位已有其他 UIVisualEffectView 时退让；该判定只在尚未接管时生效，接管之后层级由 DKEnsureBackmost 维持。
+// requireOpaque 为 YES 时只有本来就带不透明底色的槽位才接管（输入框胶囊必须原有底色）；
+// 主面板槽位按类名认定，原生底色透明也要挂。
 static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaque)
     API_AVAILABLE(ios(26.0)) {
     UIView *glass = objc_getAssociatedObject(slot, &kSlotGlassKey);
-    // 退让只在尚未接管时判定；接管之后层级由 DKEnsureBackmost 维持，不能再据此退出。
     if (!glass && [slot.subviews.firstObject isKindOfClass:UIVisualEffectView.class]) return nil;
 
     BOOL cleared = DKClearSlotColor(slot);
@@ -549,7 +463,6 @@ static UIView *DKAttachGlass(UIView *slot, DKGlassShape shape, BOOL requireOpaqu
         gEverAttached = YES;
     }
 
-    // 槽位作为触摸源时包含它的整棵子树，面板列表与输入控件都不必单独枚举。
     ((DKGlassFlexView *)glass).flexSourceView = slot;
     DKApplyGlassShape((UIVisualEffectView *)glass, slot, shape);
     return glass;
@@ -569,16 +482,14 @@ static void DKDetachGlass(UIView *slot) {
 
 #pragma mark - 让位
 
-// 输入栏那块玻璃在不在场、是不是真的在渲染。effect 是几何之后才写的，所以没写入就还不算数。
+// 仅当输入栏玻璃已完成 materialize 且可见链有效时，才计入覆盖。
 static UIVisualEffectView *DKUsableInputGlass(void) {
     UIVisualEffectView *glass = objc_getAssociatedObject(gLastInputContainer, &kSlotGlassKey);
     if (!glass || !glass.effect || !glass.window || !DKViewChainVisible(glass)) return nil;
     return glass;
 }
 
-// 输入栏那块玻璃是否**确实**盖住了槽位某条横线以下的整段。除了「在渲染」，还要与槽位同属一个
-// 评论控制器、同窗口、满宽、底边到槽位底边。任一条不成立就当没盖住。
-// gLastInputContainer 是「最近一个」，同源判定挡住另一个面板的残留。
+// 校验输入栏玻璃同窗口、同控制器、满宽且贴底，成立时输出其顶边在槽位内的 y（可为负）。
 static BOOL DKInputGlassCoverage(UIView *slot, CGFloat *coverTop) {
     UIVisualEffectView *glass = DKUsableInputGlass();
     if (!glass || !slot.window || glass.window != slot.window) return NO;
@@ -589,17 +500,12 @@ static BOOL DKInputGlassCoverage(UIView *slot, CGFloat *coverTop) {
     if (CGRectGetMinX(cover) > 0.5 || CGRectGetMaxX(cover) < size.width - 0.5) return NO;
     if (CGRectGetMaxY(cover) < size.height - 0.5) return NO;
 
-    // 可以是负的：艾特 / 表情面板把输入区顶出主面板之后，容器顶边高过槽位顶边，
-    // 等于整个槽位都被盖住。调用方据此把主面板玻璃整块收起来。
     *coverTop = CGRectGetMinY(cover);
     return YES;
 }
 
-// 主面板玻璃的几何：槽位满幅，减去输入栏玻璃能证明盖住的那一段。两块上下拼接、互不重叠。
-// 判据不成立一律回满幅——重叠只是一块亮度台阶，留空却是面板中间一条原始视频。
-//
-// 调用点有两个：DKCommentGlassSync（包在 CATransaction 里，瞬时生效），以及输入栏玻璃自己的
-// layoutSubviews（不包，让高度变化继承键盘动画的环境上下文，与输入栏一起动）。
+// 主面板玻璃截断到输入栏玻璃顶边以避免双层叠加，判据不成立时回退满幅。
+// DKCommentGlassSync 内禁用隐式动画；由输入栏 layoutSubviews 触发时继承键盘动画上下文。
 static void DKSyncPanelGlassHeight(void) {
     UIView *slot = gLastPanelSlot;
     UIVisualEffectView *glass = objc_getAssociatedObject(slot, &kSlotGlassKey);
@@ -607,9 +513,7 @@ static void DKSyncPanelGlassHeight(void) {
 
     CGFloat coverTop = 0.0;
     BOOL covered = DKInputGlassCoverage(slot, &coverTop);
-    // 输入区盖到了槽位顶边之上（艾特 / 表情面板那种形态）：整块收起来。用 hidden 而不是把高度
-    // 压成 0——零尺寸的 UIGlassEffect 建不出材质层，之后再撑大也补不回来
-    // （见 docs/share-panel-liquid-glass.md 的 beta4 一节）。
+    // 整块被盖住时改用 hidden 而非高度置 0，避免零尺寸导致 UIGlassEffect 材质层失效。
     BOOL entirelyCovered = covered && coverTop <= 0.5;
     if (glass.hidden != entirelyCovered) glass.hidden = entirelyCovered;
     if (entirelyCovered) return;
@@ -625,21 +529,12 @@ void DKCommentGlassRefreshInputCoverage(UIView *container) {
 
 #pragma mark - 折叠提示条
 
-// 对某条评论点「不喜欢」后，抖音把这条 Cell 压矮并亮出「① 该评论被折叠」提示条。
-//
-// **那块不透明底不是同色隐形块，是抖音的功能性遮罩**：折叠时它并不隐藏旧的时间 / 回复 label，
-// 而是拿提示条这块不透明色盖住它们（实测提示条 {60,30,276.05,18} 正好罩住时间 {60,31,93,16}
-// 与回复 {169,31,26,16}）。所以只清底色会让两层文字叠在一起，必须同时替抖音把被罩住的那几个
-// 兄弟藏起来——0.5.6-beta4 只清不藏，就是「缩放后折叠评论很错乱」。
-//
-// 提示条在每个 Cell 里都预先存在（alpha=0、底色 clear），折叠时抖音只改 alpha 与底色，
-// **没有任何视图新增**，所以挂在「Cell 上屏」上的钩子对原地折叠永远不响。
-// 判据全部现取现算、不存状态机：每次收敛都按提示条此刻的状态决定藏还是放。
+// 评论折叠提示条预置于 Cell 内，折叠时靠不透明底色遮盖时间/回复 label；
+// 清底色须同步隐藏被其完整包含的可见兄弟，取消折叠时按当前状态恢复。
 static const NSUInteger kDKFoldWalkDepth = 3;
 
 static BOOL DKFoldRowActive(UIView *fold) {
     if (!DKViewIsVisible(fold)) return NO;
-    // 底色被我们清过之后就只剩记忆可认，两者取其一。
     return DKColorIsOpaque(fold.backgroundColor)
         || objc_getAssociatedObject(fold, &kCoverOriginalColorKey) != nil;
 }
@@ -658,19 +553,14 @@ static void DKRestoreAllFoldMasks(void) {
     [gFoldMaskedViews removeAllObjects];
 }
 
-// 收敛一条折叠提示条：亮着就清底色 + 藏被它完整罩住的可见兄弟，灭了就原样放回去。
-// 「完整罩住」而不是「相交」——头像在左、点赞与不喜欢在右、昵称在上、正文比它宽，都不会命中。
+// 仅隐藏被提示条 frame 完整包含的兄弟视图，避免误藏头像、正文与操作按钮。
 static void DKSyncFoldRow(UIView *fold) {
     UIView *parent = fold.superview;
     if (!parent) return;
 
     if (!DKFoldRowActive(fold)) {
-        // 只放兄弟，**不把底色还回去**。取消不喜欢时抖音是用动画把提示条 alpha 收到 0 的，
-        // 而 view.alpha 读的是 model 值——动画一开始它就是 0 了，presentation 还整整齐齐在屏上。
-        // 这时候写回不透明白色，就是那一下「展开前闪一块折叠底色」。
-        // 也不存在「没还原」的问题：抖音自己的未折叠态本来就是 alpha 0 + 底色 clear
-        // （原始评论导出实测），留着 clear 正是它该有的样子；记忆留着还能顺带挡住抖音在
-        // 这段动画里的回写，下次再折叠时也不会先闪一下白。关开关走 DKRestoreAllCovers() 还原。
+        // 取消折叠时只恢复兄弟视图，不写回提示条底色：alpha 动画期间 model 值已为 0，
+        // 写回不透明色会在收起动画中闪白；关开关时由 DKRestoreAllCovers 统一还原。
         for (UIView *sibling in parent.subviews) DKUnmaskFoldSibling(sibling);
         return;
     }
@@ -702,15 +592,8 @@ static void DKSyncFoldRowsIn(UIView *view, Class foldClass, NSUInteger depth) {
 
 #pragma mark - 输入区小控件栏
 
-// 小表情栏与发布引导栏都是键盘的输入附件，住在 UITextEffectsWindow 里，不在评论控制器的
-// 视图树内。它们上面那条窗口链（UITextEffectsWindow / UITrackingWindowView /
-// UIKeyboardItemContainerView）底色全为 nil，只有它们自己是不透明的；而它们的矩形恒落在输入栏
-// 容器之内（容器高 = 输入栏高 + 键盘高）。所以清掉这一块底色，透出来的就是输入栏那块玻璃本身
-// ——同一块玻璃，天生同档、不叠加。
-//
-// 两种形态同形、可同时在世（有评论时小表情栏在，零评论时发布引导栏在），所以按「在场全部」处理，
-// 不取最后一个。只在能证明「输入栏玻璃就在它背后」时才清，证明不了就保留抖音原样，不留一条
-// 没有玻璃的横条。
+// 小表情栏与发布引导栏位于 UITextEffectsWindow，其窗口坐标落在输入栏玻璃内时仅清不透明底色，
+// 透出下层输入栏玻璃；无法确认被输入栏玻璃覆盖时保持原生。
 static void DKApplyEmoticonBars(void) {
     if (!DKCommentGlassEnabled()) return;
     UIVisualEffectView *glass = DKUsableInputGlass();
@@ -728,18 +611,11 @@ static void DKApplyEmoticonBars(void) {
 
 #pragma mark - 同步
 
-// 输入栏在「移除评论区底栏」开启时被压成 alpha 0，此时整段不做；它的显隐 owner 是
-// DKCommentBottomBar，这里只读不写。只挂壳与几何，effect 由调用方在 CATransaction 外 materialize。
-//
-// 玻璃挂在**容器**上而不是里面的底色槽上：容器才是「整个输入区」这个语义单位。拉起艾特面板时
-// 抖音把底色槽整体下移、腾出顶上 120pt 给艾特面板，玻璃跟着底色槽走就够不到那一块；
-// 挂在容器上则不管抖音在里面怎么挪槽位，覆盖范围都等于输入区本身。
-// 容器里各种不透明底（底色槽、艾特面板、表情面板及其 tab 条）统一交给满幅清扫。
+// 输入区玻璃挂在容器上统一覆盖底色槽、艾特与表情面板，容器内不透明底由满幅清扫清除。
+// 输入栏被 DKCommentBottomBar 置透明时跳过；输入框胶囊独立挂玻璃，不嵌套 UIGlassContainerEffect。
 static void DKSyncInputGlass(UIView *container) API_AVAILABLE(ios(26.0)) {
     if (!DKViewIsVisible(container)) return;
 
-    // 顶边露在主面板槽位之上时它是压在视频上的自由边，按原生那条盖条给 8pt 圆角；
-    // 贴着主面板玻璃时必须平角——给了圆角会在两角露出原始视频。
     UIView *panel = gLastPanelSlot;
     BOOL freeTopEdge = panel.window == container.window
         && [container convertPoint:CGPointZero toView:panel].y < -0.5;
@@ -748,7 +624,6 @@ static void DKSyncInputGlass(UIView *container) API_AVAILABLE(ios(26.0)) {
     UIVisualEffectView *barGlass = (UIVisualEffectView *)DKAttachGlass(container, shape, NO);
     if (barGlass) {
         gLastInputContainer = container;
-        // 触摸源取容器自己：工具栏按钮、发送键、艾特头像都在它的子树里。
         ((DKGlassFlexView *)barGlass).flexSourceView = container;
         if (!CGRectEqualToRect(barGlass.frame, container.bounds)) {
             barGlass.frame = container.bounds;
@@ -760,7 +635,6 @@ static void DKSyncInputGlass(UIView *container) API_AVAILABLE(ios(26.0)) {
     UIView *field = DKInputFieldSlot(container);
     if (!field) return;
 
-    // 输入框不用 UIGlassContainerEffect：嵌套会被合并成同一形状。
     UIVisualEffectView *glass = (UIVisualEffectView *)DKAttachGlass(field, DKGlassShapeField, YES);
     if (!glass) return;
     gLastFieldSlot = field;
@@ -784,8 +658,6 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     UIView *inputContainer = DKInputContainer(controller);
 
     if (!enabled) {
-        // 还原一次即收敛：槽位记忆清空后，后续布局只剩几次空查找。
-        // 玻璃可能正处在「整块被盖住」的隐藏态，DKDetachGlass 直接把它摘掉，不必先复位。
         DKDetachGlass(panel);
         DKDetachGlass(inputContainer);
         DKDetachGlass(DKInputFieldSlot(inputContainer));
@@ -797,8 +669,7 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
     DKObserveGlassStyle(panel);
     UIUserInterfaceStyle style = DKGlassStyleForView(panel);
 
-    // 本函数可能落在抖音的布局或键盘动画里，隐式动画会让玻璃几何拖在内容后面。
-    // materialize 在几何就位后单独执行，不受这个 CATransaction 影响。
+    // 禁用隐式动画同步几何，materialize 在事务外单独触发。
     UIVisualEffectView *panelGlass = nil;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -818,7 +689,6 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 
     [CATransaction commit];
 
-    // 几何就位后统一更新已存在的材质，再让新玻璃从 nil → effect materialize。
     if (panelGlass) {
         DKApplyGlassStyle(style, YES);
         DKMaterializeGlass(panelGlass, controller);
@@ -832,8 +702,6 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 
 #pragma mark - Hook
 
-// DKCommentBottomBar.xm 也在这两个方法上挂了一层（底栏抑制），两处分属两个功能、各有各的开关，
-// 本文件这一层还整体受 iOS 26 可用性约束。多层 %hook 会正常串联，两条同时生效。
 %group DKCommentGlassHooks
 
 %hook AWECommentContainerViewController
@@ -873,18 +741,13 @@ static void DKCommentGlassSync(UIViewController *controller) API_AVAILABLE(ios(2
 
 %end
 
-// 小表情栏与发布引导栏都随键盘来去，且不在评论控制器的视图树里——遍历找不到它们，只能按类名
-// 挂钩。玻璃可能比它们后到，所以 DKCommentGlassSync 末尾也补一次（弱集合记住在场的每一块）。
-//
-// 只在功能开启时处理：关闭时的还原会把底色写回，发布引导栏的写入钩子不能再触发同步。
+// 键盘附件栏不在评论控制器视图树内，单独登记并在关闭还原时不重入同步。
+// 只在功能开启时处理：关闭还原会把底色写回，引导栏的写入钩子不能在此再触发同步。
 static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
     if (!DKCommentGlassEnabled()) return;
     [gEmoticonBars addObject:bar];
     DKApplyEmoticonBars();
-    // 小表情栏在屏 = 回复输入区已就位。此时若还没有可用的输入栏玻璃，说明抖音把输入栏从
-    // 常驻态挪上来那一下没走评论控制器的布局回调（「移除评论区底栏」开着时常驻态整条被压成
-    // alpha 0，那之前也没机会挂）。这是回复态确定会走到的时机，补一次同步；
-    // 玻璃就位后本判据即不成立，不会反复进来。
+    // 常驻底栏被隐藏时回复态切出可能不触发容器布局，附件栏上屏且无输入栏玻璃时补同步一次。
     if (!DKUsableInputGlass() && gLastController) DKCommentGlassSync(gLastController);
 }
 
@@ -901,8 +764,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %end
 
-// 发布引导栏的白底在每次键盘弹出 / 收起时由输入区写入，晚于它自己的布局（40.8.0 方法追踪），
-// 所以在写入点接管：写入后按同一判据清掉。清过之后的不透明写入由 UIView 钩子直接改写为透明。
+// 发布引导栏在键盘弹出/收起时写入白底且晚于自身布局，在写入点登记并清底色。
 %group DKCommentGuidanceHook
 
 %hook AWECommentPublishGuidanceView
@@ -916,9 +778,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %end
 
-// 折叠提示条的收敛必须在布局落定之后算（判据是矩形包含），而折叠这件事本身就会把 Cell 从
-// 86 压到 58、**必然触发列表重新布局**——触发条件与要修的现象是同一件事，不存在错过。
-// 复用、滚动、缩放全屏半屏走的也是这一条；收敛幂等，来回切自愈。
+// 折叠会改变 Cell 高度并触发列表重排，在列表布局落定后幂等收敛折叠提示条。
 %group DKCommentFoldHook
 
 %hook AWEListKitMagicCollectionView
@@ -935,21 +795,13 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %end
 
-// 艾特面板（点工具栏「@」拉起）的底色**唯一**来自 obtainPanelColor：39.9.0 反汇编实测本类内
-// 5 处引用，5 处的返回值都直接进 setBackgroundColor:（横排头像的 collection view、headerView、
-// 搜索结果表、两个 footer 与出错页），没有一处当文字色用。
-//
-// 从取色口返回透明，等于抖音无论什么时候画、画在哪个视图、画几次，拿到的都是透明色——
-// 不存在「我们扫完它才画」的时序洞，也不用为没见过的形态（搜索结果 / 加载 / 出错）补扫描。
-// 与 enableCommentRenderingOptimize: 同一种手法：只改纯取色方法的返回值，不吞有副作用的调用。
+// 艾特面板全部子视图底色均取自 obtainPanelColor，从取色口返回透明即可覆盖所有子形态。
 %group DKCommentSearchPanelHook
 
 %hook AWECommentSearchViewController
 
 - (id)obtainPanelColor {
-    // 判据只问「输入区玻璃此刻在不在屏」，**不问自己在不在那棵树里**：这几个取色点是懒加载
-    // getter，第一次调用时 view 还没挂进输入容器，用层级判定会在冷启动首次原样返回白色，
-    // 正是要修的那个洞。艾特面板只为评论输入而生，输入区玻璃亮着时它就是被我们垫着的那块。
+    // 懒加载首次取色时视图尚未挂载到输入容器，按输入区玻璃在屏而非视图层级判定。
     return DKCommentGlassEnabled() && DKUsableInputGlass() ? UIColor.clearColor : %orig;
 }
 
@@ -957,14 +809,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
 
 %end
 
-// 热更新（AB 实验位 AWERenderingOptimize4）打开的评论区「不透明绘制优化」：抖音把面板底色写进
-// 列表容器与每一个 UIKit 文字视图的 backgroundColor。原版不透明面板上它们与面板同色、完全
-// 看不见，玻璃一挂就是「文字带底色块 + 整块面板变色」。从这个网关关掉，等于把收到热更新的设备
-// 退回没收到的那个状态——那个状态的渲染已由未热更设备的四份导出验证正确。
-//
-// 这是热更设备唯一的防线：beta1 曾同时上过一套按面板底色的清扫，8 份导出实测一次都没触发过
-// （网关挡在绘制之前），已删。抖音改名或删掉这个方法时本组不安装，观感退回热更原样——
-// 探针的「残留面板底色」会立刻从 0 变正数，据此判断要不要把那一层捡回来。
+// 关闭评论区不透明绘制优化实验，避免列表容器与文字视图被写入不透明底色遮挡玻璃。
 %group DKCommentRenderOptimizeHook
 
 %hook AWECommentABTestSettings
@@ -1013,8 +858,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
             %init(DKCommentEmoticonHook);
         }
 
-        // 引导栏没有自己的 setBackgroundColor:，钩子在其上新增覆写并转调 UIView 的实现；
-        // 放在 DKCommentGlassHooks 之后初始化，转调的是已带改写规则的 UIView 实现。
+        // 引导栏无自有 setBackgroundColor:，须在 DKCommentGlassHooks 后初始化以转调已挂钩的 UIView 实现。
         if (NSClassFromString(@"AWECommentPublishGuidanceView")) {
             %init(DKCommentGuidanceHook);
         }
@@ -1028,8 +872,7 @@ static void DKTrackEmoticonBar(UIView *bar) API_AVAILABLE(ios(26.0)) {
             %init(DKCommentSearchPanelHook);
         }
 
-        // 类或方法任一不在就不装：内部 generator 对不存在的方法会「新增」而不是「钩住」，
-        // 那样 %orig 会调进空实现。
+        // 校验类与选择子存在再初始化，避免 internal generator 为缺失方法新增空转发实现。
         Class abTest = NSClassFromString(@"AWECommentABTestSettings");
         if ([abTest respondsToSelector:@selector(enableCommentRenderingOptimize:)]) {
             %init(DKCommentRenderOptimizeHook);

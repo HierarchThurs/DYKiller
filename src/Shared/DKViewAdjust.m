@@ -1,9 +1,4 @@
-//
-//  DKViewAdjust.m
-//  DYKiller
-//
-//  可复位的视图调整，供互动按钮、昵称文案、顶栏与底栏等外观功能共用。
-//
+// DKViewAdjust.m — 可复位视图调整的实现：关联对象记录宿主基线与写入值，仅还原自身修改。
 
 #import "DKViewAdjust.h"
 

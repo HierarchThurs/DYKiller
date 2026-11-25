@@ -1,5 +1,4 @@
-// 表情面板长按预览：在底部操作按钮行与原生按钮等分并列「保存表情包」。
-// 只改按钮行子视图的水平约束：停用可见原生按钮的水平约束并记录，换成等分链；开关关闭或按钮变化时还原。
+// DKEmoticonPreviewSave.xm — 表情面板长按预览：在底部操作按钮行与原生按钮等分并列「保存表情包」。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

@@ -1,3 +1,4 @@
+// DKDanmakuColorSettings.xm — 弹幕彩色正文与点赞信息着色模式的设置项与样例预览。
 #import "DKDanmakuColor.h"
 #import "DKColorScheme.h"
 #import "DKKeys.h"

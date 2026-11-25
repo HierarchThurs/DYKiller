@@ -1,3 +1,5 @@
+// DKSVGImage.m — 通过 CoreSVG 私有入口把已校验的静态 SVG 渲染为透明位图。
+
 #import "DKSVGImage.h"
 #import <dlfcn.h>
 #import <math.h>

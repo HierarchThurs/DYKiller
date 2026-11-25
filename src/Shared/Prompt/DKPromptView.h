@@ -1,7 +1,8 @@
+// DKPromptView.h — 单张提示卡片的视图与交互回调出口（不管理业务会话、期限或队列）。
+
 #import "DKPrompt.h"
 
 NS_ASSUME_NONNULL_BEGIN
-// 场景 presenter 持有一张卡片；视图不管理业务会话、期限或队列。
 @interface DKPromptView : UIView
 @property (nonatomic, copy, nullable) void (^onAction)(NSString * _Nullable identifier); // nil 为整卡点击。
 @property (nonatomic, copy, nullable) void (^onInteraction)(BOOL active);

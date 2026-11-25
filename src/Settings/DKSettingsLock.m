@@ -1,12 +1,4 @@
-//
-//  DKSettingsLock.m
-//  建页收尾与两类锁：
-//  - 玻璃锁：低于 iOS 26 时守卫表里的项灰显、加「 (iOS26+)」、按关显示（偏好已被守卫清掉），运行期不会解除。
-//  - 联动锁：前置项未生效（「任一」前置项全部未生效）、或阻断条件成立时灰显，只改 isEnable、不动存值，条件解除后照原值显示。
-//    带显示值的阻断项（总开关）成立时，子项另按该值显示。
-//  - 设备锁：仅 iPad 或仅 iPhone 生效的项在其他设备上灰显、加对应后缀，只改 isEnable、不动存值。
-//  灰显由抖音 cell 按 isEnable 完成（关开关交互、调暗 realContentView）；点击由页面 hook 拦截。
-//
+// DKSettingsLock.m — 建页收尾与三类锁：玻璃锁、联动锁与设备锁。
 
 #import "DKSettingsInternal.h"
 #import "DKSettingsLayout.h"
@@ -15,6 +7,7 @@
 #import "DKUtils.h"
 #import <objc/runtime.h>
 
+// 灰显由抖音 cell 按 isEnable 渲染，点击由页面 hook 按同一取值拦截。
 static char kDKBaseEnableKey;   // builder 给的可用态；有值即 DYKiller 自己的项
 
 static NSString *const kDKGlassTitleSuffix = @" (iOS26+)";

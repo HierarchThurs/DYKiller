@@ -1,9 +1,4 @@
-//
-//  DKChatInputClean.xm
-//  DYKiller
-//
-//  聊天页输入区精简：表情快捷提示条、输入框左侧的玩法入口，以及加号面板上方的最近照片条。
-//
+// DKChatInputClean.xm — 输入区精简：表情快捷提示条、左侧玩法入口与加号面板上方的最近照片条。
 
 #import "DKChatInput.h"
 #import "DKKeys.h"
@@ -126,7 +121,7 @@ void DKChatInputCleanRefresh(void) {
     }
     return %orig;
 }
-// 40.8.0 起提示条经浮动容器分发展示，分发方只按这一询问决定是否显示。
+// 提示条经浮动容器分发展示，分发方只按这一询问决定是否显示。
 - (BOOL)canShowBarWhenInputTypeChangedTo:(long long)type {
     if (DKChatSuggestionsSupported(self)) {
         [gDKChatActionBars addObject:self];

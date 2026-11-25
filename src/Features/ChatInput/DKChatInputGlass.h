@@ -1,10 +1,4 @@
-//
-//  DKChatInputGlass.h
-//  DYKiller
-//
-//  聊天输入区的玻璃：输入行（胶囊 + 圆钮）、表情 / 加号面板卡片，以及原生背景模糊层与底色的接管。
-//  几何由 DKChatInputSync 先写好，这里只按当前原生几何建玻璃。
-//
+// DKChatInputGlass.h — 聊天输入行的胶囊玻璃、圆钮玻璃与表情/加号面板卡片玻璃。
 
 #ifndef DKChatInputGlass_h
 #define DKChatInputGlass_h

@@ -1,16 +1,5 @@
-//
-//  DKFriendCleanTopBar.xm
-//  DYKiller
-//
-//  朋友页精简 —— 顶栏三项：左上角头像和加号（日常相机）、中间「限时日常」胶囊、右上角朋友按钮。
-//
-//  实现：
-//   - 头像和加号、朋友按钮固定在顶栏两端，不涉及收拢。隐藏与移除都给入口挂全透明 mask（未读角标在按钮内，一并不绘制）；
-//     移除另让顶栏 hitTest 落在该入口里时返回 nil，触摸交给下层视图。顶栏布局时按设置挂上或摘掉 mask。
-//   - 限时日常胶囊：隐藏挂全透明 mask，点击仍可展开；移除时胶囊的 setHidden: 写入「抖音请求值 || 移除」，
-//     并让天窗总闸门 enableOpenWithEnterMethod: 返回 NO，点胶囊、刷新后自动展开、下拉都不再展开天窗。
-//   - 设置改动：已见顶栏重新挂 mask；胶囊按设置重写 hidden，不再移除时写回抖音最近一次请求的值。
-//
+// DKFriendCleanTopBar.xm — 朋友页顶栏精简：头像加号与朋友按钮按 mask + hitTest 控制。
+// 限时日常胶囊隐藏挂 mask，移除同时写 hidden（记宿主请求值复位）并拦截天窗 enableOpenWithEnterMethod:。
 
 #import "DouyinHeaders.h"
 #import "DKFriendClean.h"

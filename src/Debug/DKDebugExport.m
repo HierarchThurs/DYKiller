@@ -1,14 +1,5 @@
-//
-//  DKDebugExport.m
-//  DYKiller
-//
-//  只处理不可变采集结果的序列化、类元数据导出与 ZIP 打包。
-//
-//  两条硬规矩：
-//  · 收集到的文件数有上限，超了就截断并在 manifest 标记，不把失败留给打包那一步。
-//  · 打包失败时保留工作目录并把路径回传，错误信息里带上 underlying —— 唯一能
-//    解释失败原因的东西不能跟着失败一起消失。
-//
+// DKDebugExport.m — 不可变采集结果的序列化、类元数据导出与 ZIP 打包。
+
 
 #import "DKDebugExport.h"
 #import "DKAudioProbe.h"
@@ -20,8 +11,7 @@ NSString *const DKDebugExportWorkingDirectoryKey = @"DKDebugExportWorkingDirecto
 
 static NSString *const DKExportErrorDomain = @"com.dykiller.debug-export";
 
-// 单个导出包的文件数上限。页面导出约 200 个、音频导出约 15 个，
-// 这道闸门只用来防止将来某处再写出失控的循环。
+// 单个导出包的文件数上限：页面导出约 200 个、音频导出约 15 个，这道闸门防止写出失控的循环。
 static const NSUInteger kDKMaxExportFiles = 8000;
 
 @implementation DKDebugExportResult
@@ -29,8 +19,7 @@ static const NSUInteger kDKMaxExportFiles = 8000;
 
 #pragma mark - 写入汇集器
 
-// 把「文件清单 + 错误清单 + 关键失败标记 + 截断计数」收在一起，
-// 免得每个写入函数都拖着四个 out 参数。
+// 把文件清单、错误清单、关键失败标记与截断计数收在一起，免得每个写入函数都拖着四个 out 参数。
 @interface DKExportSink : NSObject
 @property (nonatomic, copy) NSString *rootDir;
 @property (nonatomic, strong) NSMutableArray<NSString *> *files;
@@ -224,8 +213,8 @@ static void DKWriteAudioFiles(DKExportSink *sink,
                               DKAudioProbeCapture *capture,
                               void (^progress)(NSString *text)) {
     if (progress) progress(@"写入音频采集结果...");
-    // 这九项是音频导出的全部意义所在，任何一项写不出去都该让导出失败，
-    // 而不是交出一个看起来成功、其实缺内容的包。
+    // 这九项是音频导出的全部意义所在：任何一项写不出去都必须让导出失败，
+    // 不能交出一个看起来成功、其实缺内容的包。
     DKWriteString(sink, @"probe/audio-summary.txt", capture.summaryText, YES);
     DKWriteJSON(sink, @"audio/session.json", capture.sessionJSON ?: @{}, YES);
     DKWriteJSON(sink, @"audio/backends.json", capture.backendsJSON ?: @[], YES);

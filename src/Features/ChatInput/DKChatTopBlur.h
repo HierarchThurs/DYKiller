@@ -1,9 +1,4 @@
-//
-//  DKChatTopBlur.h
-//  DYKiller
-//
-//  聊天页顶部渐变模糊：独立系统模糊视图放在导航下方，从顶栏内容底边向屏幕顶部加深。
-//
+// DKChatTopBlur.h — 聊天页顶部渐变模糊：独立模糊视图置于导航下方并向屏幕顶部加深。
 
 #ifndef DKChatTopBlur_h
 #define DKChatTopBlur_h

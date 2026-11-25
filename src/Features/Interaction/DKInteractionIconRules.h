@@ -1,3 +1,5 @@
+// DKInteractionIconRules.h — 互动图标的槽位定义、名称映射与设置键（仅 Foundation）。
+
 #ifndef DKInteractionIconRules_h
 #define DKInteractionIconRules_h
 #import <Foundation/Foundation.h>

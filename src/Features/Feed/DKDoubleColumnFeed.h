@@ -1,9 +1,4 @@
-//
-//  DKDoubleColumnFeed.h
-//  DYKiller
-//
-//  首页双列作品流：列表铺满整屏（顶栏与底栏悬浮其上）、移除 AI 按钮。
-//
+// DKDoubleColumnFeed.h — 首页双列作品流沉浸与 AI 按钮移除接口。
 
 #ifndef DKDoubleColumnFeed_h
 #define DKDoubleColumnFeed_h

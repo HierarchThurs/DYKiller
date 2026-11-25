@@ -1,3 +1,5 @@
+// DKInteractionIconSettings.xm — 互动图标自定义的设置子页。
+
 #import "DKInteractionIconAssets.h"
 #import "DKInteractionIconPicker.h"
 #import "DKInteractionIcons.h"

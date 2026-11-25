@@ -1,4 +1,4 @@
-// 信息流和详情视频的正在播放信息写入开关。
+// DKFeedNowPlayingBlock.xm — 信息流和详情视频的正在播放信息写入开关。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

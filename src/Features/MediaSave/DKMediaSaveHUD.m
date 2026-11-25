@@ -1,3 +1,4 @@
+// DKMediaSaveHUD.m — 媒体保存的提示会话：进度、结果与取消回调。
 #import "DKMediaSaveHUD.h"
 #import "DKPrompt.h"
 

@@ -1,4 +1,4 @@
-// 私信表情消息长按菜单：在「添加」后并列「保存表情包」，点击走菜单项的 willPerform block。
+// DKChatStickerSave.xm — 私信表情消息长按菜单：在「添加」后并列「保存表情包」。
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
 #import "DKSettings.h"

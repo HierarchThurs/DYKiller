@@ -1,9 +1,4 @@
-//
-//  DKChatInputLayout.m
-//  DYKiller
-//
-//  聊天输入区的悬浮布局：行内几何、文字区 inset 的计算与回写、收起态下沉，以及「行几何 → 文字区 → 玻璃」的单一同步入口。
-//
+// DKChatInputLayout.m — 聊天输入区悬浮几何计算、inset 回写与收起态下沉，串起行几何→文字区→玻璃的单一同步入口。
 
 #import "DKChatInputLayout.h"
 #import "DKChatInput.h"

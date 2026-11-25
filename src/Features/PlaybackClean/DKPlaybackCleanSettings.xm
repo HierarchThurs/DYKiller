@@ -1,10 +1,4 @@
-//
-//  DKPlaybackCleanSettings.xm
-//  DYKiller
-//
-//  播放页精简各项的设置登记：三档单选（显示 / 隐藏 / 移除），改值后立即刷新当前页面。
-//  昵称上方标签与底部相关栏目在各自目录子页登记。
-//
+// DKPlaybackCleanSettings.xm — 播放页精简的设置项登记（昵称上方标签与底部相关栏目在各自目录子页登记）。
 
 #import "DKPlaybackClean.h"
 #import "DKKeys.h"

@@ -1,4 +1,4 @@
-// 视频全屏与玻璃底栏共用的清屏视口、工具条背景让位。
+// DKPlaybackOverlay.xm — 视频全屏与玻璃底栏共用的清屏视口、工具条背景让位。
 #import "DKPlaybackOverlay.h"
 #import "DKVideoFullscreen.h"
 #import "DKGlassTabBar.h"

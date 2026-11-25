@@ -1,16 +1,5 @@
-//
-//  DKProfileCleanTopBar.xm
-//  DYKiller
-//
-//  个人主页精简 —— 顶栏四项：添加好友、访客、搜索图标、侧栏图标。
-//
-//  实现：
-//   - 顶栏组件向条目控制器逐个询问 canShow，为真的放进左右数据源再按顺序排布。
-//     移除：自己主页上该项的 canShow 在 %orig 之后返回 NO，同侧其余条目按抖音原生排布收拢。
-//   - 隐藏：条目控制器交出 navigationItemView 时记下是哪一项，顶栏容器布局后给它挂全透明 mask，命中不受影响。
-//     移除时条目本就不在顶栏上，mask 与容器 hitTest 只作兜底。
-//   - 设置改动：对记下的顶栏组件 reloadData（重新询问 canShow 并重排），再给已见条目重挂 mask。
-//
+// DKProfileCleanTopBar.xm — 个人主页顶栏四项的精简。
+// 移除令 canShow 返回 NO 由原生收拢，隐藏对 navigationItemView 挂透明 mask，设置改动经 reloadData 重排并重挂 mask。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

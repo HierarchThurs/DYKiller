@@ -1,16 +1,4 @@
-//
-//  DKTopBarGlass.xm
-//  功能：顶栏液态玻璃 —— 左侧栏与搜索入口改为圆钮，频道条放进长胶囊。
-//
-//  实现：
-//   - 几何走原生配置：槽位内边距写进 AWEHPTopTabCTAItemLayoutConfig 后调 updateConfig:，
-//     由原生约束排出槽位，频道条随之收窄并按内容居中；关闭时写回原值。
-//   - 玻璃都是对应原生视图的子视图，hidden / alpha / 隐藏移除的 mask 沿视图树继承。
-//   - 亮度跟 isLightTheme：频道文字与图标由抖音按页面底色决定，玻璃取相同明暗保证可读。
-//   - 频道胶囊与手势见 DKTopChannelCapsule。
-//   - 下拉刷新：原生把整条频道淡出并下移，再淡入提示语。胶囊在频道条内，开玻璃时频道条保持不动，
-//     由胶囊淡出频道内容并加宽到放得下提示语；松手时原生动画块里的 showFeedTopBar 带着胶囊一起收回。
-//
+// DKTopBarGlass.xm — 顶栏液态玻璃：左右入口圆钮、居中频道长胶囊与下拉刷新提示，槽位边距经原生配置驱动。
 
 #import "DKTopBarGlass.h"
 

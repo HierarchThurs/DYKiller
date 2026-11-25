@@ -1,7 +1,4 @@
-//
-//  DKBackupEntries.h
-//  从已登记的设置项收集可备份项，以及备份的诊断信息。
-//
+// DKBackupEntries.h — 可备份设置项的收集与备份诊断信息。
 
 #ifndef DKBackupEntries_h
 #define DKBackupEntries_h

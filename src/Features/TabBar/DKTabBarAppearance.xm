@@ -1,21 +1,4 @@
-//
-//  DKTabBarAppearance.xm
-//  功能：外观定制 —— 底栏文字、原生底栏的图标模式、原生拍摄按钮。
-//
-//  实现：
-//   - 文字：在 AWENormalModeTabBarTextView 的 layoutSubviews 之前按 label 同步。每个文字视图记两份：
-//     original（抖音给的原文）与 written（写进去的自定义文字）；label 不等于 written 即视为抖音给了新值，
-//     记为原文后再写自定义文字，%orig 按新文字排版。原文对外仍可读（currentTitleText / accessibilityLabel），
-//     其他按标题认人的逻辑不受影响。悬浮玻璃底栏读 label，自然跟随。
-//   - 图标模式：按钮里插一层不接收触摸的覆盖层（图标，图标+文字时另加一行小字），位于文字视图之上、角标之下；
-//     文字视图挂空 mask 隐藏，alpha / hidden 仍归抖音，抖音显示特殊内容（隐藏文字视图）时覆盖层随之让位。
-//     着色取抖音为该按钮算好的文字色，选中（status == 2）用实心图。
-//   - 文字色以文字视图的 config.textColor 为准：抖音切页时先改选中状态、再分发明暗进度，配置对象在这两步里
-//     同步写 textColor，label 要等绑定稍后同步才变。读 label 会停在上一页的颜色，故取 config，
-//     并在 config 的 setTextColor: 写入点刷新对应按钮。
-//   - 拍摄按钮：抖音的图片视图挂空 mask，上面放照相机或自定义图片；颜色取选中 tab 的文字色。
-//   - 悬浮玻璃底栏开启时抖音按钮整体透明，覆盖层不可见；关掉玻璃后原样露出，不需要额外切换。
-//
+// DKTabBarAppearance.xm — 底栏外观定制：自定义文字、原生底栏图标模式与拍摄按钮覆盖层。
 
 #import "DKTabBarAppearance.h"
 #import "DKTabBarIcons.h"
@@ -28,16 +11,14 @@
 
 #import <objc/runtime.h>
 
-// 原生按钮里的图标尺寸：单图标 28，图标+文字 24 + 10pt 文字。
 static const CGFloat kDKIconOnlySide = 28.0;
 static const CGFloat kDKIconTextSide = 24.0;
 static const CGFloat kDKIconTextGap = 2.0;
 static const CGFloat kDKIconTextFontSize = 10.0;
 static const CGFloat kDKIconTextLineHeight = 12.0;
-// 原生拍摄按钮：照相机 34pt，自定义圆形图 36pt。
 static const CGFloat kDKPlusCameraSide = 34.0;
 static const CGFloat kDKPlusCustomSide = 36.0;
-// 抖音按钮的选中态。
+// 抖音按钮选中态枚举值。
 static const long long kDKSelectedStatus = 2;
 
 static char kDKTitleOriginalKey;
@@ -173,7 +154,7 @@ static void DKSetFrame(UIView *view, CGRect frame) {
     if (!CGRectEqualToRect(view.frame, frame)) view.frame = frame;
 }
 
-// 抖音为文字视图算好的文字色：config.textColor 是同步写入的源头，label 经绑定延后才跟上，只作兜底。
+// 优先读取同步更新的 config.textColor，label.textColor 仅作兜底。
 static UIColor *DKInnerTitleColor(UIView *inner) {
     UIColor *color = DKAppearanceValue(DKAppearanceValue(inner, @"config"), @"textColor");
     if ([color isKindOfClass:UIColor.class]) return color;

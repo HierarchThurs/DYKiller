@@ -1,3 +1,4 @@
+// DKProfilePublishPrivate.h — 主页作品 Cell 组件与上下文的私有接口声明。
 #import "DouyinHeaders.h"
 
 @class AWEUserWorkCellContext;

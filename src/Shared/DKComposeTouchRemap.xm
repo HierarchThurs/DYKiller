@@ -1,3 +1,5 @@
+// DKComposeTouchRemap.xm — Compose 渲染视图布局挂钩与触控点重映射实现。
+
 #import "DKComposeTouchRemap.h"
 
 #import <objc/runtime.h>

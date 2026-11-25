@@ -1,10 +1,4 @@
-//
-//  DKChatInputGlass.xm
-//  DYKiller
-//
-//  聊天输入区的玻璃：输入行的胶囊与圆钮、表情 / 加号面板卡片。
-//  槽位、底色与 mask 由挂在输入布局对象上的 DKChatGlassStore 管理，关闭功能或离场时逐项还原。
-//
+// DKChatInputGlass.xm — 聊天输入行与表情/加号面板的浮动玻璃，几何取自原生当前布局。
 
 #import "DKChatInputGlass.h"
 #import "DKChatFloatingGlass.h"

@@ -1,19 +1,5 @@
-//
-//  DKProfileCleanHeader.xm
-//  DYKiller
-//
-//  个人主页精简 —— 头部分区：获赞与关注数据、编辑主页、功能区（观看历史 … 全部功能）、发布引导横幅（「记录下幸福瞬间」等）。
-//
-//  实现：
-//   - 头部是 AWEBaseList 列表，每项各占一个分区。reloadSections 与 updateSections: 都从
-//     -[AWEProfileHeaderSectionProviderManager sectionViewModelArray] 取分区 VM；reloadSections 替换分区后
-//     由抖音自己重算头部高度、刷新分页栏位置。
-//   - 移除：在该数组里按分区 VM 类去掉对应分区，抖音按原生排布收拢。横幅按所在分区识别，不看文字；功能区只有移除开关。
-//     数据与编辑主页共用一行：编辑主页移除时去掉它的分区；数据只在编辑主页也移除时去掉分区，
-//     否则数据格不绘制、不响应点击，编辑主页留在原位。
-//   - 隐藏：对应 cell 的 contentView 挂全透明 mask，命中不受影响；移除时 cell 的 hitTest 返回 nil。
-//   - 设置改动：已见 cell 重挂 mask，已见头部 VM 执行 reloadSections。
-//
+// DKProfileCleanHeader.xm — 个人主页头部分区精简：数据、编辑主页、功能区与发布引导横幅。
+// 移除在 sectionViewModelArray 过滤分区（数据仅与编辑主页同移除时删分区，否则不绘制且拦截点击）；隐藏对 cell.contentView 挂透明 mask。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

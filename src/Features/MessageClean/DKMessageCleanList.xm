@@ -1,20 +1,6 @@
-//
-//  DKMessageCleanList.xm
-//  DYKiller
-//
-//  消息页精简 —— 列表顶部三项：头像行开头的业务入口（限时日常等）、头像行里的好友头像、互动消息会话。
-//
-//  实现：
-//   - 头像行（AWEIMSkylightViewComponent）的全量结果、分区替换、删除刷新都经 applySnapshot:animatingDifferences:completion:
-//     交给差异数据源。移除在 %orig 前从快照删掉对应条目，之后各路径都基于删过的快照，其余头像按原生排布左移。
-//     条目判定：AWEIMSkylightBizViewModel 及其子类为业务入口；vmType 1 为好友（4 为状态设置，不处理）。
-//   - 两项都移除时 AWEIMSkylightDataComponent shouldHidden 返回 YES，列表视图经代理写 hidden 并重排表头，整行收起。
-//   - 互动消息（AWEIMOfficialChatModel，type 1003）：官方会话数据源的闸门 p_canShowOfficialChat: 返回 NO，
-//     upsert 里已在列表的会话随之转为删除，下方会话按原生排布上移。闸门可能在后台线程调用，记录加锁。
-//   - 隐藏：头像格子与会话行渲染后按条目类型给 contentView 挂全透明 mask，命中不受影响；复用时按新条目重挂或摘掉。
-//   - 设置改动：快照重新 apply 一次、请求刷新（恢复时由抖音重建全量结果）、按设置收起或展开整行；
-//     互动消息会话再 upsert 一次，由闸门决定加回或删除。
-//
+// DKMessageCleanList.xm — 消息页列表顶部精简：头像行（限时日常、好友头像）在差异数据源 applySnapshot 前剔除条目，
+// 两项均移除时经 shouldHidden 整行收起；互动消息（type 1003）在 p_canShowOfficialChat: 拦截（可能后台线程调用，需加锁）；
+// 隐藏对 cell.contentView 挂透明 mask，复用时重算。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

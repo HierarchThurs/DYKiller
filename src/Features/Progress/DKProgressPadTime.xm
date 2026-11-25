@@ -1,4 +1,4 @@
-// iPad 进度条按原生左右约束让位，记录自己施加的增量并在退出时复位。
+// DKProgressPadTime.xm — iPad 进度条按原生左右约束为时长读数让位，并记录自己施加的增量以便复位。
 #import "DKProgressPadTime.h"
 #import "DouyinHeaders.h"
 #import <objc/runtime.h>

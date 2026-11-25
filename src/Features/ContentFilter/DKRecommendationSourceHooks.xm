@@ -1,4 +1,4 @@
-// 页面配置后同步语义来源，不访问视图或改变数据控制器。
+// DKRecommendationSourceHooks.xm — 页面配置后同步语义来源，不访问视图或改变数据控制器。
 #import "DKContentFilter.h"
 #import "DouyinHeaders.h"
 

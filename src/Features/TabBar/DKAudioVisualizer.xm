@@ -1,18 +1,4 @@
-//
-//  DKAudioVisualizer.xm
-//  悬浮玻璃底栏的音频可视化。
-//
-//  三条不可回退的结论（都来自 0.5.2-beta2/beta3 的设备导出）：
-//
-//  · 必须【按能量选源】。抖音同时跑两只 RemoteIO，其中一只全程恒零；取"第一路"会永远
-//    画不出东西。选源在 DKAudioTapCopyLatestSamples 里做。
-//
-//  · 不需要暂停闸门，也不需要静音闸门。暂停时回调照常送全零 buffer，条子自然衰减到静止态；
-//    抖音内静音时它根本不建 unit，整体淡出。多写一层状态判断只会引入不一致。
-//
-//  · 条子不做成玻璃。Apple 自己的音频指示（Music 正在播放、语音备忘录、灵动岛）全是实心
-//    内容标记——玻璃是承载内容的容器，不是数据标记本身。几十个 UIGlassEffect 也扛不住逐帧。
-//
+// DKAudioVisualizer.xm — 悬浮玻璃底栏的实时音频可视化：能量选源、流式衰减与实心层绘制。
 
 #import "DKAudioVisualizer.h"
 #import "DKAudioLevels.h"
@@ -29,10 +15,7 @@
 
 #pragma mark - 尺寸
 
-// 三个位置的尺寸全在这里。上机看完观感只改这几个数，不用碰下面任何逻辑。
-//
-// ① 的横向范围刻意收在胶囊【顶边直线段】上（圆角半径 31，即 x 从 left+31 到 right−31），
-// 基线压在胶囊顶边上与之相切；②③ 的条根同样与轮廓相切，不插进玻璃。
+// 顶部条落在胶囊顶边直线段上，各形态条根均与玻璃轮廓外切。
 static const CGFloat kDKTopWidth = 4.0, kDKTopMin = 4.0, kDKTopMax = 34.0;
 static const NSUInteger kDKTopCount = 32;
 
@@ -42,12 +25,11 @@ static const NSUInteger kDKCapsuleCount = 96;
 static const CGFloat kDKPlusWidth = 3.0, kDKPlusMin = 3.0, kDKPlusMax = 16.0;
 static const NSUInteger kDKPlusCount = 28;
 
-// 起落手感。上升快、下降慢是音频可视化的通用口径；这两个值用 beta3 那份真实录音离线定过：
-// 实测块间（21.33 ms）最大下降 0.0877，对应自然衰减约 4.1/秒，与 0.24 s 的时间常数相符。
+// 电平包络时间常数（快升慢降）。
 static const NSTimeInterval kDKAttackTau = 0.035, kDKDecayTau = 0.240;
 static const NSTimeInterval kDKReduceMotionAttackTau = 0.20, kDKReduceMotionDecayTau = 0.60;
 
-// 透明度随幅度走：静止态的圆点很淡，峰值很实，读起来有纵深。
+// 随电平映射透明度。
 static const CGFloat kDKAlphaBase = 0.28, kDKAlphaSpan = 0.55;
 static const CGFloat kDKReduceTransparencyBase = 0.55, kDKReduceTransparencySpan = 0.40;
 
@@ -109,8 +91,7 @@ static DKVizMode DKVizCurrentMode(void) {
 
 #pragma mark - 轮廓参数化
 
-// 胶囊外轮廓，从【顶部中点】出发顺时针。圆角等于半高时它就是一条标准胶囊线。
-// 从顶部起算是为了让低频（能量最大）落在正上方——参见 DKVizBuildRing 里的 u 映射。
+// 胶囊外轮廓参数化：从顶部中点顺时针起算，使低频落在正上方。
 static void DKVizCapsulePoint(CGRect rect, CGFloat radius, CGFloat s,
                               CGPoint *point, CGPoint *normal) {
     CGFloat halfStraight = CGRectGetWidth(rect) / 2.0 - radius;
@@ -179,8 +160,7 @@ static BOOL DKVizAllocGeometry(NSUInteger count) {
     return YES;
 }
 
-// 环绕：沿周长等距摆条，u 取"距顶部中点的较短弧长"归一化。
-// 于是正上方 = 最低频 = 能量最大，绕到正下方 = 最高频 = 实测素材里基本为零，底部自然静止。
+// 环绕：沿周长等距布点，u 按距顶部中点较短弧长归一化（顶低频、底高频）。
 static void DKVizBuildRing(NSUInteger count, CGFloat perimeter,
                            void (^pointAt)(CGFloat s, CGPoint *point, CGPoint *normal)) {
     for (NSUInteger k = 0; k < count; k++) {
@@ -199,7 +179,7 @@ static void DKVizBuildTop(CGRect capsule) {
     for (NSUInteger k = 0; k < kDKTopCount; k++) {
         CGFloat x = CGRectGetMinX(capsule) + radius + k * (kDKTopWidth + gap) + kDKTopWidth / 2.0;
         gAnchors[k] = (DKVizAnchor){ CGPointMake(x, CGRectGetMinY(capsule)), 0.0 };
-        // 低频在中央，与环绕形态的"低频在正上方"在视觉上对齐。
+        // 低频居中对称。
         gU[k] = (float)(fabs((double)k - (kDKTopCount - 1) / 2.0) / ((kDKTopCount - 1) / 2.0));
     }
 }
@@ -262,9 +242,7 @@ static void DKVizApplyBars(void) {
     for (NSUInteger k = 0; k < gBars.count; k++) {
         CGFloat level = gLevels[k];
         CALayer *bar = gBars[k];
-        // 写 bounds 而不是 transform 缩放：transform 会把 cornerRadius 一起压扁，
-        // 低电平时端头变成椭圆。写 bounds 时 Core Animation 自动把圆角夹到较短边的一半，
-        // 高度收到等于宽度就正好是个圆点。
+        // 改 bounds 而非 transform 缩放，避免端头圆角被压扁。
         bar.bounds = CGRectMake(0, 0, gBarWidth, gBarMin + (gBarMax - gBarMin) * level);
         bar.opacity = (float)(base + span * level);
     }
@@ -419,7 +397,7 @@ void DKAudioVisualizerLayout(UIView *douyinBar) {
         gBars = [NSMutableArray array];
         gVisible = NO;
     }
-    // 挂在玻璃【之下】：条根塞在玻璃边缘底下，不会出现硬接缝。
+    // 挂在玻璃下方，使条根与玻璃边缘无缝衔接。
     UIView *glass = DKGlassBarHostCurrent();
     if (gHost.superview != douyinBar) {
         if (glass.superview == douyinBar) [douyinBar insertSubview:gHost belowSubview:glass];
@@ -431,8 +409,7 @@ void DKAudioVisualizerLayout(UIView *douyinBar) {
     }
     if (!CGRectEqualToRect(gHost.frame, douyinBar.bounds)) gHost.frame = douyinBar.bounds;
 
-    // 深浅色是唯一继承不到的东西：抖音把 window.overrideUserInterfaceStyle 钉死浅色，
-    // 只有场景那一层是系统直接下发的真值。与 DKGlassApplyStyle 同源。
+    // 从 UIWindowScene 取系统深浅色真值（抖音将 window 固定为浅色）。
     UIUserInterfaceStyle style = douyinBar.window.windowScene.traitCollection.userInterfaceStyle;
     BOOL styleChanged = style != UIUserInterfaceStyleUnspecified &&
                         gHost.overrideUserInterfaceStyle != style;
@@ -479,8 +456,7 @@ void DKAudioVisualizerLayout(UIView *douyinBar) {
             default:
                 break;
         }
-        // 建不起来就整套拆干净：几何签名已经写进去了，半吊子状态会让下一轮布局直接早退，
-        // 从此再也不重试。
+        // 分配失败时整体拆除，避免脏几何签名导致后续早退。
         if (!built) { DKVizTeardown(); return; }
     }
     DKVizRebuildLayers();
@@ -496,17 +472,12 @@ void DKAudioVisualizerLayout(UIView *douyinBar) {
 
 #pragma mark - 设置项注册
 
-// 取样包装已装上时，按设置同步取样开关：关过「调试工具」后包装处于关闭态，
-// 可视化重新开启时要把它打开，关闭可视化时一并关掉。没装上的只能在启动时装
-// （DKAudioProbeInstallIfEnabled），仍需重启抖音。
+// 已安装音频 tap 时按设置即时启停；首次安装仍需重启生效。
 static void DKAudioVisualizerPreferenceDidChange(void) {
     if (DKAudioTapIsInstalled()) DKAudioTapSetEnabled(DKAudioSamplingWanted());
 }
 
-// 位置与形态都是单选，用对话框选。画面不需要额外的即时刷新通路：
-// DKAudioVisualizerLayout 每次底栏布局都会重读，位置/形态变了自然会重建。
 %ctor {
-    // 首次开启要重启抖音才能装上取样，恢复后单独点名。
     DKSettingsRegister(DKKeyAudioVizPosition, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyAudioVizPosition, @"可视化位置",
                                                  @[ @"关闭", @"胶囊上方水平", @"胶囊整栏环绕", @"拍摄圆键环绕" ]);

@@ -1,3 +1,4 @@
+// DKNoteDetailGlassShared.h — 图文详情页顶栏/底栏玻璃共用的尺寸常量、命中登记与内容溢出接口。
 #pragma once
 
 #import <UIKit/UIKit.h>

@@ -1,9 +1,4 @@
-//
-//  DKInfoAppearance.h
-//  DYKiller
-//
-//  视频左下昵称与文案区域的外观定制：透明度、缩放与上移。
-//
+// DKInfoAppearance.h — 视频左下昵称与文案区域的外观定制入口（透明度、缩放与上移）。
 
 #ifndef DKInfoAppearance_h
 #define DKInfoAppearance_h

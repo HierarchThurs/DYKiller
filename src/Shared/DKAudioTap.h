@@ -1,13 +1,4 @@
-//
-//  DKAudioTap.h
-//  DYKiller
-//
-//  进程音频输出的只读旁路。用 fishhook 重绑定 AudioToolbox 的少数入口拿到
-//  输出单元/队列句柄，再用公开的 AudioUnitAddRenderNotify 旁听已渲染的样本；
-//  不替换抖音自己的 AURenderCallback，因此不进它出声的主链路。
-//
-//  这一层是后续音频可视化功能要复用的部分：取样机制与功能将要使用的完全一致。
-//
+// DKAudioTap.h — 进程音频输出的只读旁路：fishhook 取得输出单元/队列句柄后用 AudioUnitAddRenderNotify 旁听样本，不介入播放主链路。
 
 #ifndef DKAudioTap_h
 #define DKAudioTap_h
@@ -38,7 +29,7 @@ extern "C" {
 /// 安装符号包装。幂等；只有第一次真正执行 rebind。
 void DKAudioTapInstall(void);
 
-/// 关闭后所有包装器只透明转发，不再登记、不再取样。
+/// 关闭后所有包装器只透明转发，不再登记新源、不再取样。
 void DKAudioTapSetEnabled(BOOL enabled);
 BOOL DKAudioTapIsInstalled(void);
 
@@ -58,14 +49,13 @@ double DKAudioTapSecondsRelativeTo(uint64_t ticks, uint64_t origin);
 /// 相对本次采样起点的秒数；未开始采样时返回 -1。
 double DKAudioTapCurrentCaptureSecond(void);
 
-/// 采样结束后读取录到的各路 PCM。index < DKAudioTapSlotCount()。
+/// 采样结束后读取各路已录 PCM（index < DKAudioTapSlotCount()），样本由 tap 持有。
 uint32_t DKAudioTapSlotCount(void);
 BOOL DKAudioTapReadSlot(uint32_t index, DKAudioTapSlot *out);
 
 #pragma mark - 实时电平旁路
 
-// 与上面那套五秒采集彼此独立：采集是"开一个窗口、录完就停"，这里是常开的滚动环，
-// 供音频可视化逐帧取最近一段样本。两者共用同一次下混，互不影响对方的计数。
+// 常开滚动环（与定时采集独立），供音频可视化主线程逐帧读取最新样本。
 
 /// 常开电平旁路的开关。关闭时实时侧完全不碰环形缓冲。
 void DKAudioTapSetLiveMeteringEnabled(BOOL enabled);

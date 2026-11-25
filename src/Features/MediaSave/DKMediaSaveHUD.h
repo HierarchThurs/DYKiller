@@ -1,4 +1,4 @@
-// 媒体保存的展示适配：媒体类型、图标与取消操作接入通用提示会话。
+// DKMediaSaveHUD.h — 媒体保存的展示适配：媒体类型、图标与取消操作接入通用提示会话。
 #ifndef DKMediaSaveHUD_h
 #define DKMediaSaveHUD_h
 #import <UIKit/UIKit.h>

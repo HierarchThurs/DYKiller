@@ -1,7 +1,4 @@
-//
-//  DKChatGlassStore.m
-//  DYKiller
-//
+// DKChatGlassStore.m — 聊天页玻璃槽位仓库实现：接管底色、材质、阴影与 mask，按轮次声明同步并完整还原。
 
 #import "DKChatGlassStore.h"
 #import "DKGlassFlexView.h"

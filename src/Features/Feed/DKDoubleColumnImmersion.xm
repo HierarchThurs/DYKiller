@@ -1,17 +1,5 @@
-//
-//  DKDoubleColumnImmersion.xm
-//  功能：首页双列作品流（点击首页后的推荐双列、「精选」频道）铺满整屏，顶栏与底栏直接悬浮在作品流上方。
-//  顶部跟随顶栏液态玻璃；底部跟随底栏页面沉浸（悬浮玻璃底栏或视频全屏）。
-//
-//  实现：
-//   - 列表 frame：列表控制器每轮布局都向代理取 dcFeed:frameForCollectionView:，在两个代理上把原生 frame
-//     向上、向下延伸，延伸量记在集合视图上。
-//   - 内容留白：延伸量补进布局的内容留白，首屏位置与原生相同，contentOffset 的语义不变（回顶、是否在顶部等
-//     原生判断不受影响）。三种瀑布流布局各有留白入口：AWEDCFeedSectionWaterfallLayout 与
-//     AWEMVSectionWaterfallLayout 读 totalSectionsInset，AWEBaseListWaterfallLayout 逐分区读
-//     awelistkit_insetAtSectionIndex:（延伸量补在首尾分区）。
-//   - 底部浮层：约束在列表底边的兄弟视图（AI 按钮等）的常量同步扣除延伸量，保持原生位置。
-//
+// DKDoubleColumnImmersion.xm — 首页双列作品流（推荐双列与精选频道）满屏沉浸：顶/底部延伸分别跟随顶栏玻璃与底栏沉浸。
+// 延伸量补偿进三种瀑布流布局留白以保持首屏位置与 contentOffset 语义不变，约束于列表底边的兄弟浮层同步扣减延伸量。
 
 #import "DKDoubleColumnFeed.h"
 #import "DKTabBarPageImmersion.h"

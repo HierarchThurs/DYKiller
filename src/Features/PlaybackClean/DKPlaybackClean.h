@@ -1,9 +1,4 @@
-//
-//  DKPlaybackClean.h
-//  DYKiller
-//
-//  播放页精简：播放页元素、文案上方、昵称右侧与文案下方各元素的显示 / 隐藏 / 移除。
-//
+// DKPlaybackClean.h — 播放页精简：播放页元素、文案上方、昵称右侧与文案下方各元素的显示 / 隐藏 / 移除。
 
 #ifndef DKPlaybackClean_h
 #define DKPlaybackClean_h

@@ -1,15 +1,6 @@
-//
-//  DKFeedMenuClean.xm
-//  长按菜单：作品长按菜单 —— 收录原生菜单项，按勾选移除。
-//
-//  实现：
-//   - 面板每次装数据（首次加载、配置刷新）都经 -[AWELongPressPanelTableViewController setDataArray:]，
-//     在这里收录与过滤，之后的取数与插件保存项都基于过滤后的分组。
-//   - 原生项以 panelBizVMIdentifier 识别；插件加入的保存项没有该标识，不收录也不移除。
-//   - 分组里的项全部移除时整组去掉；原生项全部移除时只留第一个普通分组（groupType 0）的空副本作面板结构，
-//     插件保存项填入这一组，没有保存项时面板为空。
-//   - 勾选在下一次打开菜单时生效。
-//
+// DKFeedMenuClean.xm — 作品长按菜单：收录原生菜单项并按勾选移除。
+// 面板每次装数据都经 -[AWELongPressPanelTableViewController setDataArray:]，在这里收录与过滤；原生项以 panelBizVMIdentifier 识别。
+// 分组内项全移除时整组去掉，原生项全移除时只留第一个普通分组（groupType 0）的空副本作面板结构；勾选在下次打开菜单生效。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

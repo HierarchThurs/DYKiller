@@ -1,4 +1,4 @@
-// 内容过滤的配置、纯规则与数据入口契约。
+// DKContentFilter.h — 内容过滤的配置、纯规则与数据入口契约。
 #ifndef DKContentFilter_h
 #define DKContentFilter_h
 
@@ -65,7 +65,6 @@ typedef NS_OPTIONS(NSUInteger, DKFilterAdReason) {
     DKFilterAdEmbedded = 1 << 3
 };
 
-// 特殊卡插入闸门的判定结果。
 typedef NS_ENUM(NSUInteger, DKFilterInsertDecision) {
     DKFilterInsertKeep,
     DKFilterInsertCancel,
@@ -90,7 +89,6 @@ BOOL DKFilterIsLive(id model);
 DKFilterCardKind DKFilterCardKindForBusiness(id businessID);
 /// 作品是否为特殊卡；是时经 kind 返回类别。业务号缺失或不是字符串的特殊卡归 Other。
 BOOL DKFilterSpecialCard(id model, DKFilterCardKind *kind);
-/// 类别的中文名，供诊断使用。
 NSString *DKFilterCardKindName(DKFilterCardKind kind);
 /// 类别自己的设置键；Other 没有单独开关，返回 nil。
 NSString *DKFilterCardKindKey(DKFilterCardKind kind);

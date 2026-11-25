@@ -1,4 +1,4 @@
-// 原生双击入口接入评论操作，按当前页面去重并记录诊断。
+// DKDoubleTapComment.xm — 原生双击入口接入评论操作，按当前页面去重并记录诊断。
 #import "DKDoubleTapComment.h"
 #import "DouyinHeaders.h"
 #import "DKKeys.h"

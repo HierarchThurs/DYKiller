@@ -1,7 +1,4 @@
-//
-//  DKListenGlass.h
-//  听抖音页液态玻璃的模块间接口。
-//
+// DKListenGlass.h — 听抖音页液态玻璃的模块间接口：开关与材质入口、导航同步、裁剪与刷新。
 
 #ifndef DKListenGlass_h
 #define DKListenGlass_h

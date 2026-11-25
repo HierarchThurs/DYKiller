@@ -1,20 +1,5 @@
-//
-//  DKUnreadBadge.xm
-//  功能：未读红点 —— 移除底栏按钮、首页顶栏频道、左侧栏（≡ 入口与侧边栏面板）的点状 / 数字 / 文字红点，
-//  三处各一个开关。
-//
-//  实现：
-//   - 三处红点都是 DUXBadge，按所在容器认区域：底栏 AWENormalModeTabBarBadgeContainerView、
-//     顶栏频道 AWEHPTopTabItemBadgeContentView、左侧栏入口 AWELeftSideBarEntranceView（首页、消息页、
-//     个人主页的 ≡ 同类）、侧边栏面板 AWELeftSideBarBaseCollectionViewCell。
-//   - 抖音照常创建、显示与清除红点，本模块只接管显隐写入：开关打开且红点在对应区域时，setHidden: 记下
-//     抖音要的值、实际写 YES；挂进父视图或随容器进入窗口时按当前值重写一次（新建的红点不经 setHidden:）。
-//     关闭开关后写回记下的值。
-//   - 抖音按红点 hidden 判断的状态随之生效：底栏 p_isAvatarBadge 与顶栏 p_enableAvatarBadgeHollowDisplay
-//     不再给头像镂空，玻璃底栏的角标镜像跳过隐藏的红点。
-//   - 区域内的红点登记到弱引用表，开关切换后即时刷新，并让所在容器重新布局以重算上述状态。
-//   - 设置项登记在本文件 %ctor，布局见 DKSettingsLayout.m「界面精简 › 未读红点」。
-//
+// DKUnreadBadge.xm — 未读红点移除：按父容器区分底栏、顶栏频道与左侧栏三处 DUXBadge，各由独立开关控制。
+// 接管 setHidden: 记录宿主原值并写 YES，在挂入视图树/窗口时补齐；关闭开关后写回原值并触发布局重算。
 
 #import "DKUnreadBadge.h"
 #import "DouyinHeaders.h"
@@ -56,8 +41,7 @@ static BOOL DKUnreadBadgeRemoved(UIView *badge) {
     return key && DKPrefBool(key);
 }
 
-// 按开关接管或交还区域内红点的显隐，状态有变时返回所在容器。经 setHidden: 重写一次：接管时写入
-// 抖音当前的值（钩子记下后实际写 YES），交还时写回记下的值。
+// 同步单个红点的接管或交还状态，状态变化时返回其区域容器。
 static UIView *DKUnreadBadgeApply(DUXBadge *badge) {
     UIView *container = nil;
     NSString *key = DKUnreadBadgeRegion(badge, &container);
@@ -75,8 +59,7 @@ static UIView *DKUnreadBadgeApply(DUXBadge *badge) {
 static void DKUnreadBadgeRefresh(void) {
     for (DUXBadge *badge in gDKUnreadBadges.allObjects) {
         UIView *container = DKUnreadBadgeApply(badge);
-        // 抖音按红点 hidden 重算：底栏按钮布局时的头像镂空、顶栏频道更新约束时的头像镂空、
-        // 玻璃底栏在红点容器布局时的角标镜像。
+        // 触发容器重排以联动更新头像镂空与玻璃角标镜像。
         [container setNeedsLayout];
         [container.superview setNeedsLayout];
         [container.superview setNeedsUpdateConstraints];

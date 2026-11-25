@@ -1,27 +1,4 @@
-//
-//  DKProgressTime.xm
-//  功能：显示视频时长 —— 在进度条旁显示已播时长与总时长。
-//
-//  实现：
-//   - 读数视图 DKProgressTimeView 铺满进度条容器 AWEDPlayerProgressContainerView、不接收触摸，按进度条 frame 摆放：
-//     「右端」为一段「已播 / 总长」贴进度条右缘，「两端 · 上方 / 下方」为已播贴左缘、总长贴右缘；
-//     上方基线 = 进度条底边 − 7pt，下方数字顶 = 进度条底边 + 4pt。暂停时进度条 2→4pt 加粗而底边不动，读数不跳。
-//   - 「两端」：已播与总长分列进度条左右、与进度条同一行。进度条的常态 / 唤醒 frame 与 progressWidth 都由 feed 布局策略的
-//     左右边距算出，Hook 该边距多让出「总长文字宽 + 间距」，按这条视频的作品时长现算（经策略的 edc 取），
-//     抖音换视频、暂停、拖动时自己按收短后的几何写 frame、算已播段宽度、章节点与假进度条，读数按进度条实际 frame 排在两侧。
-//     已播按总长的位数补零（总长 28:22:22 时为 00:00:22），两段文字等宽，进度条居中。
-//     切换样式或作品时长晚到时，常态下请状态机重新套用当前外观以重新取边距；唤醒态（暂停、拖动）期间不动，
-//     抖音拖动按手指在进度条自身坐标里的位移换算，进度条在手指下平移会被当成拖动。
-//   - 「两端」下的章节点：章节控制器默认固定取屏宽 − 24，让它走抖音自带的「跟随进度条宽度」分支，宽度即收短后的 progressWidth。
-//   - iPad 的原生约束让位与章节点宽度由 DKProgressPadTime 管理，复用本文件的文字宽度与状态刷新。
-//   - 数据：AWEDProgressCoreContainer 的 updateProgressSliderWithTime:totalDuration: 送来播放时间（播放中约 0.5 s 一次）；
-//     总长取作品时长 videoDuration（毫秒）向下取整，与抖音拖动读数同一口径。进度条 setValue:0（换视频、重播）时归零。
-//   - 显隐跟随进度条的 alpha / hidden：抖音拖动时把进度条写成 alpha 0，读数随之让给原生的大号读数。
-//     例外是常态（setProgressState: 为 1）下抖音按判定把较短视频的进度条设为透明：读数照常显示，不依赖「进度条常显」。
-//   - setProgressState: 为 2（唤醒态：暂停、拖动）时随进度条一同提亮。
-//   - 时长在上方时，昵称文案与互动区两栏至少上移 12pt，由两栏的外观模块经 DKProgressTimeLift 取用。
-//   - 设置项登记在本文件 %ctor，布局见 DKSettingsLayout.m「功能增强 › 视频」。
-//
+// DKProgressTime.xm — 进度条旁显示已播与总时长，按进度条实际 frame 摆放读数。
 
 #import "DKProgressTime.h"
 #import "DKProgressPadTime.h"
@@ -33,7 +10,7 @@
 #import "DKSettings.h"
 #import "DKUtils.h"
 
-// 取值即设置项的选项序号，与 DKProgressTimeOptions 一一对应。
+// 与 DKProgressTimeOptions 选项序号一一对应。
 typedef NS_ENUM(NSInteger, DKProgressTimeStyle) {
     DKProgressTimeStyleOff = 0,
     DKProgressTimeStyleInline = 1,
@@ -43,18 +20,18 @@ typedef NS_ENUM(NSInteger, DKProgressTimeStyle) {
     DKProgressTimeStyleSplitBelow = 5,
 };
 
-static const CGFloat DKProgressTimeLiftHeight = 12;  // 上方读数需要两栏让出的高度
-static const CGFloat DKProgressTimeAboveGap = 7;     // 上方：基线到进度条底边
-static const CGFloat DKProgressTimeBelowGap = 4;     // 下方：数字顶到进度条底边
-static const CGFloat DKProgressTimeInlineGap = 8;    // 两端：文字与进度条的间距
-static const CGFloat DKProgressTimeInlineCenter = 1; // 两端：数字中线在进度条底边上方的距离（常态进度条的中线）
-static const long long DKProgressStateWakeup = 2;    // setProgressState: 的唤醒态（暂停、拖动）
+static const CGFloat DKProgressTimeLiftHeight = 12;  // 上方模式两栏保底上移高度
+static const CGFloat DKProgressTimeAboveGap = 7;     // 上方基线到进度条底边
+static const CGFloat DKProgressTimeBelowGap = 4;     // 下方数字顶到进度条底边
+static const CGFloat DKProgressTimeInlineGap = 8;    // 两端文字与进度条间距
+static const CGFloat DKProgressTimeInlineCenter = 1; // 常态进度条中线相对底边偏移
+static const long long DKProgressStateWakeup = 2;    // setProgressState: 唤醒态（暂停/拖动）
 
 static const void *DKProgressTimeViewKey = &DKProgressTimeViewKey;
-// 以下三项记在进度条的 edc 上（总控与布局策略共用同一个 edc）。
-static const void *DKProgressTimeAppliedInsetKey = &DKProgressTimeAppliedInsetKey;     // 抖音最近一次取边距时多让出的宽度
-static const void *DKProgressTimeRequestedInsetKey = &DKProgressTimeRequestedInsetKey; // 已请求重新取边距的目标宽度
-static const void *DKProgressTimeKnownTotalKey = &DKProgressTimeKnownTotalKey;         // 读数视图已知的总长（作品无时长时用）
+// 关联在 edc 上的状态：已施加边距、待重取边距、已知总长。
+static const void *DKProgressTimeAppliedInsetKey = &DKProgressTimeAppliedInsetKey;
+static const void *DKProgressTimeRequestedInsetKey = &DKProgressTimeRequestedInsetKey;
+static const void *DKProgressTimeKnownTotalKey = &DKProgressTimeKnownTotalKey;
 static NSHashTable<UIView *> *gDKProgressTimeContainers;
 
 static NSArray<NSString *> *DKProgressTimeOptions(void) {
@@ -71,7 +48,6 @@ static BOOL DKProgressTimeStyleAbove(DKProgressTimeStyle style) {
     return style == DKProgressTimeStyleTrailingAbove || style == DKProgressTimeStyleSplitAbove;
 }
 
-// 已播与总长分成左右两段。
 static BOOL DKProgressTimeStyleSplit(DKProgressTimeStyle style) {
     return style == DKProgressTimeStyleSplitAbove || style == DKProgressTimeStyleSplitBelow
         || style == DKProgressTimeStyleInline;
@@ -86,7 +62,7 @@ static NSString *DKProgressTimeText(NSInteger seconds) {
                  : [NSString stringWithFormat:@"%ld:%02ld", (long)m, (long)s];
 }
 
-// 按总长的字段与位数补零：总长 28:22:22 时为 00:00:22，16:57 时为 00:32，1:07 时为 0:32。
+// 按总长位数补零以保持左右读数等宽。
 static NSString *DKProgressTimeTextMatching(NSInteger seconds, NSInteger total) {
     NSInteger h = seconds / 3600, m = seconds % 3600 / 60, s = seconds % 60;
     NSInteger totalHours = total / 3600, totalMinutes = total % 3600 / 60;
@@ -106,7 +82,6 @@ static UIFont *DKProgressTimeFont(void) {
     return font;
 }
 
-// 白字按 alpha 分层；只加文字阴影，不加底板。
 static NSAttributedString *DKProgressTimeRun(NSString *text, CGFloat white) {
     static NSShadow *shadow;
     static dispatch_once_t once;
@@ -123,8 +98,7 @@ static NSAttributedString *DKProgressTimeRun(NSString *text, CGFloat white) {
     }];
 }
 
-// 「两端」进度条每侧让给时长的宽度：总长文字宽 + 间距。已播按总长位数补零、两段等宽；
-// 等宽数字下文字宽只取决于字数，按字数缓存（布局取边距时会频繁调用）。
+// 「两端」单侧让位宽度（总长文字宽 + 间距），等宽数字下按字数缓存。
 static CGFloat DKProgressTimeInlineInset(NSInteger total) {
     static CGFloat cache[32];
     NSString *text = DKProgressTimeText(MAX(total, 0));
@@ -155,14 +129,13 @@ static AWEArchEventDataController *DKProgressTimeEDCOf(AWEDProgressCoreContainer
     return [core respondsToSelector:@selector(edc)] ? [core edc] : nil;
 }
 
-// 作品时长（毫秒）向下取整到秒；作品没有时长时取播放器送来的总长。
+// 作品时长（ms）向下取整到秒，缺失时回退播放器总长。
 static NSInteger DKProgressTimeTotal(AWEDProgressCoreContainer *core, double playerDuration) {
     double milliseconds = [core videoDuration];
     return (NSInteger)floor(milliseconds > 0 ? milliseconds / 1000.0 : playerDuration);
 }
 
-// 边距所属视频的总长：作品时长（共享数据 progressStatusVideoDuration，随当前作品现取）向下取整；
-// 作品没有时长时取读数视图已知的总长。
+// 从 edc 共享数据取当前作品总长，缺失时回退已知总长。
 static NSInteger DKProgressTimeTotalOfEDC(AWEArchEventDataController *edc) {
     Class dataIDs = NSClassFromString(@"AWEDProgressCoreDataID");
     if ([dataIDs respondsToSelector:@selector(progressStatusVideoDuration)]
@@ -174,7 +147,7 @@ static NSInteger DKProgressTimeTotalOfEDC(AWEArchEventDataController *edc) {
     return [objc_getAssociatedObject(edc, DKProgressTimeKnownTotalKey) integerValue];
 }
 
-// 抖音取进度条左右边距时多让出的宽度：「两端」为这条视频的读数宽度，其余为 0；记在 edc 上供读数视图核对。
+// 计算并记录「两端」模式需额外让出的单侧边距。
 static CGFloat DKProgressTimeMarginInset(AWEArchEventDataController *edc) {
     if (!edc) return 0;
     CGFloat inset = DKProgressTimeCurrentStyle() == DKProgressTimeStyleInline
@@ -183,9 +156,7 @@ static CGFloat DKProgressTimeMarginInset(AWEArchEventDataController *edc) {
     return inset;
 }
 
-// 下一轮主线程请状态机按当前状态重新套用外观（重新取边距、写 frame），再让章节点按新宽度重排
-// （章节容器自己的布局回调：重置章节缩略图索引、重建章节点、续上章节循环；非章节视频内部直接返回）。
-// 推迟一轮，不在抖音换视频（setValue:0）的调用链中途重入。
+// 异步重套进度条状态并重排章节点，避免在 setValue:0 调用链中途重入。
 static void DKProgressTimeReapplyBar(AWEFeedProgressSlider *slider) {
     __weak AWEFeedProgressSlider *weakSlider = slider;
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -201,8 +172,9 @@ static void DKProgressTimeReapplyBar(AWEFeedProgressSlider *slider) {
     });
 }
 
-// 进度条边距多让出的宽度与应有值不一致时（切换样式、作品时长晚到）请抖音重新取边距。
-// 唤醒态不动；同一目标只请求一次，布局策略不经本 Hook（非 feed 布局）时不会反复重排。
+// 已施加边距与目标不一致时请求重排；同一目标去重防循环。
+// 唤醒态（暂停、拖动）期间不重排：抖音按手指在进度条自身坐标里的位移换算拖动，进度条在手指下平移会被当成拖动。
+// iPad 上改由 DKProgressPadTimeSync 直接改原生左右约束。
 static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desired, BOOL wakeup) {
     if (DKProgressPadTimeSync(slider, desired, wakeup)) return;
     AWEArchEventDataController *edc = DKProgressTimeEDCOf(DKProgressTimeCore(slider));
@@ -224,8 +196,8 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
 @property (nonatomic, weak) AWEFeedProgressSlider *slider;
 @property (nonatomic, readonly) NSInteger elapsed;
 @property (nonatomic, readonly) NSInteger total;
-@property (nonatomic) BOOL wakeup;  // 进度条处于唤醒态（暂停、拖动）
-// 「两端」时进度条两侧放得下读数、与读数同一行；否则（进度条未收短）退到进度条下方。
+@property (nonatomic) BOOL wakeup;
+// 「两端」模式且进度条两侧空间足够同排显示时为 YES，否则回退下方。
 @property (nonatomic, readonly) BOOL inlineFits;
 @property (nonatomic, readonly) UILabel *leadingLabel;
 @property (nonatomic, readonly) UILabel *trailingLabel;
@@ -260,7 +232,6 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     [self refresh];
 }
 
-// 唤醒态提亮，0.2 s 交叉淡入；常态与唤醒态的显隐口径不同，一并重算。
 - (void)setWakeup:(BOOL)wakeup {
     if (wakeup == _wakeup) return;
     _wakeup = wakeup;
@@ -269,7 +240,7 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
                     animations:^{ [self refresh]; } completion:nil];
 }
 
-// 跟随进度条的 alpha / hidden；常态下进度条因抖音的透明判定而透明时照常显示。
+// 跟随进度条显隐，常态透明判定下仍保持读数可见。
 - (void)syncVisibility {
     AWEFeedProgressSlider *slider = self.slider;
     if (!slider) return;
@@ -311,7 +282,6 @@ static void DKProgressTimeSyncMargin(AWEFeedProgressSlider *slider, CGFloat desi
     [self layoutLabels];
 }
 
-// 按进度条实际 frame 摆放读数。「两端」排在进度条两侧（进度条两侧放不下时退到下方）。
 - (void)layoutLabels {
     AWEFeedProgressSlider *slider = self.slider;
     DKProgressTimeStyle style = DKProgressTimeCurrentStyle();
@@ -349,7 +319,7 @@ static DKProgressTimeView *DKProgressTimeViewOf(UIView *container) {
     return container ? objc_getAssociatedObject(container, DKProgressTimeViewKey) : nil;
 }
 
-// 按当前设置给容器挂上、刷新或拆掉读数视图；拆掉时让进度条回到抖音的原边距。
+// 按设置挂载、刷新或移除读数视图，移除时归零边距。
 static void DKProgressTimeSync(UIView *container) {
     DKProgressTimeView *view = DKProgressTimeViewOf(container);
     AWEFeedProgressSlider *slider = DKProgressTimeCurrentStyle() != DKProgressTimeStyleOff
@@ -462,7 +432,7 @@ void DKProgressTimeLayoutContainer(UIView *container) {
 
 %end
 
-// 常态 / 唤醒 frame 与 progressWidth 都从这里取边距；「两端」多让出这条视频的读数宽度。
+// 「两端」模式下扩大进度条左右边距为读数让位。
 %hook AWEDProgressLayoutFeedStrategy
 
 - (double)progressSliderLeftRightArea {
@@ -474,7 +444,6 @@ void DKProgressTimeLayoutContainer(UIView *container) {
 
 %hook AWEFeedProgressSlider
 
-// 进度条的 frame 由抖音按布局策略写入，读数随之重排。
 - (void)setFrame:(CGRect)frame {
     %orig;
     [DKProgressTimeViewOf(self.superview) layoutLabels];
@@ -499,7 +468,7 @@ void DKProgressTimeLayoutContainer(UIView *container) {
 
 %end
 
-// 章节控制器默认固定取屏宽 − 24；「两端」时改走「跟随进度条宽度」分支，宽度即布局策略收短后的 progressWidth。
+// 「两端」模式下令章节点跟随收短后的进度条宽度。
 %hook AWEDProgressChapterContainer
 
 - (BOOL)shouldFollowSliderWidthForChapterPoints {

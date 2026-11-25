@@ -1,7 +1,4 @@
-//
-//  DKBackupStore.h
-//  恢复、撤销与恢复默认的提交，以及撤销快照的存取。只依赖 Foundation。
-//
+// DKBackupStore.h — 恢复、撤销与恢复默认的提交，以及撤销快照的存取。
 
 #ifndef DKBackupStore_h
 #define DKBackupStore_h

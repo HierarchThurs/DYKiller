@@ -1,3 +1,4 @@
+// DKPublishInfoSettings.xm — 发布时间与发布地区的显示项、颜色与 GeoNames 账号设置。
 #import "DKPublishInfo.h"
 #import "DKProfilePublishInfo.h"
 #import "DKColorScheme.h"

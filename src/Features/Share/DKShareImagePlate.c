@@ -1,3 +1,4 @@
+// DKShareImagePlate.c — 按外缘连通性从预乘 RGBA 图片中剥离中性底板，保留独立图标前景。
 #include "DKShareImagePlate.h"
 #include <stdlib.h>
 #include <string.h>

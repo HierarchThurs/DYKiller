@@ -1,4 +1,4 @@
-// 通过原生底部容器归属定位栏目，叠加 transform，命中区域随栏目移动。
+// DKRelatedBarOffset.xm — 通过原生底部容器归属定位底部相关栏目，叠加 transform 上移，命中区域随栏目移动。
 #import "DKRelatedBarOffset.h"
 #import "DKProgressOffset.h"
 #import "DKPlaybackOverlay.h"

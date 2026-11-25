@@ -1,9 +1,4 @@
-//
-//  DKAudioRuntime.h
-//  DYKiller
-//
-//  主线程采集当前媒体候选与玻璃底栏绘制几何。
-//
+// DKAudioRuntime.h — 主线程采集当前媒体候选与玻璃底栏绘制几何。
 
 #ifndef DKAudioRuntime_h
 #define DKAudioRuntime_h

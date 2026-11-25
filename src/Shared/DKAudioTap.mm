@@ -1,14 +1,4 @@
-//
-//  DKAudioTap.mm
-//  DYKiller
-//
-//  实时层。这个文件里凡是会被音频渲染线程执行到的代码（DKRenderNotify、
-//  DKCaptureBuffer 及其调用链）必须遵守：不分配内存、不加锁、不发 ObjC 消息、
-//  不做任何可能阻塞的系统调用。缓冲区在采样开始前于主线程一次性分配。
-//
-//  取样口是公开只读的 AudioUnitAddRenderNotify：抖音全二进制 0 引用该 API，
-//  我们独占；回调里只读 ioData 并原样返回 noErr，不影响它的输出。
-//
+// DKAudioTap.mm — 音频输出只读旁路实时层（渲染线程路径禁止内存分配、加锁、ObjC 消息与阻塞调用）。
 
 #import "DKAudioTap.h"
 #import "DKAudioSignal.h"
@@ -31,6 +21,8 @@
 
 namespace {
 
+// 渲染线程路径（DKRenderNotify / DKPublishLive / DKCaptureBuffer）禁止内存分配、加锁、ObjC 消息与阻塞调用；
+// 采集缓冲区在采样前于主线程一次性分配，回调只读 ioData 并原样返回 noErr。
 constexpr uint32_t kDKMaxSources = 32;
 constexpr uint32_t kDKMaxEvents = 4096;
 constexpr uint32_t kDKCaptureSlots = 8;
@@ -39,13 +31,13 @@ constexpr double kDKMaxSampleRate = 192000.0;
 constexpr double kDKMaxPCMSeconds = 4.0;
 constexpr uint64_t kDKMaxPCMFrames = (uint64_t)(kDKMaxSampleRate * kDKMaxPCMSeconds);
 
-// 实时电平旁路的容量。全部是 BSS 里的定长数组：实时侧永远不分配，也没有生命周期问题。
-// 4 路 × 4096 帧 × 4 字节 = 64 KB；4096 帧在 48 kHz 下是 85 ms，够 1024 点分析窗用还有余量。
+// 实时电平旁路容量：BSS 定长数组，实时侧不分配。4 路 × 4096 帧 × 4 字节 = 64 KB，
+// 4096 帧在 48 kHz 下约 85 ms，够 1024 点分析窗使用。
 constexpr uint32_t kDKLiveRings = 4;
 constexpr uint32_t kDKLiveRingFrames = 4096;
 constexpr uint32_t kDKLiveRingMask = kDKLiveRingFrames - 1;
 static_assert((kDKLiveRingFrames & kDKLiveRingMask) == 0, "环长必须是 2 的幂");
-// 单次回调最多下混这么多帧进环。抖音实测 1024，留一倍余量；栈上 8 KB。
+// 单次回调下混帧数上限（栈上 8 KB，为常见 1024 帧块留一倍余量）。
 constexpr uint32_t kDKLiveBlockFrames = 2048;
 
 // MARK: - 事件
@@ -185,18 +177,17 @@ struct DKSource {
     std::atomic<uint64_t> probeBlocks;
     std::atomic<uint64_t> maxProbeTicks;
     std::atomic<int> captureSlot;
-    // ioData 的实测排布。缓存的 ASBD 描述的是客户端推进去的格式，与 PostRender 拿到的
-    // buffer 排布允许不同（beta2 就在这里读错了），故把真实几何原样记下来。
+    // PostRender 实际 ioData 排布（可与缓存的客户端输入 ASBD 不同），供诊断核对。
     std::atomic<uint32_t> layoutNumberBuffers;
     std::atomic<uint32_t> layoutChannelsPerBuffer;
     std::atomic<uint32_t> layoutDataByteSize;
     std::atomic<uint32_t> layoutRenderFrames;
-    // 实时电平旁路。liveRing 一旦认领就不再归还——源本身是只增不减的。
+    // 实时电平旁路。liveRing 认领后不再归还：源只增不减。
     std::atomic<int> liveRing;
     std::atomic<uint64_t> liveWrite;
     std::atomic<uint64_t> liveTicks;
     std::atomic<double> liveSampleRate;
-    // 块 RMS 的指数滑动平均，选源用。float 的 atomic 在 arm64 上是无锁的。
+    // 块 RMS 指数滑动平均，用于选源；float 的 atomic 在 arm64 上无锁。
     std::atomic<float> liveEnergy;
     std::atomic_flag captureGuard = ATOMIC_FLAG_INIT;
 };
@@ -935,8 +926,8 @@ static OSStatus DKHookQueueDispose(AudioQueueRef queue, Boolean immediate) {
     return status;
 }
 
-// AudioQueue 走的是「入队即将播放的缓冲」，比 AudioUnit 旁路多一个缓冲的延迟，
-// 但同样不改数据。这条是 AudioUnit 路径不成立时的兜底取样口。
+// AudioQueue 路径取「入队即将播放的缓冲」，比 AudioUnit 旁路多一个缓冲延迟且同样不改数据，
+// 是 AudioUnit 路径不成立时的兜底取样口。
 static OSStatus DKHookQueueEnqueue(AudioQueueRef queue,
                                    AudioQueueBufferRef buffer,
                                    UInt32 packetCount,
@@ -1051,10 +1042,8 @@ BOOL DKAudioTapIsLiveMeteringEnabled(void) {
     return DKLiveEnabled.load(std::memory_order_acquire);
 }
 
-// 挑当前最响、且还在活动的那一路。
-//
-// beta2 实测抖音同时跑两只 RemoteIO，其中一只全程恒零——取"第一路"会永远画不出东西，
-// 必须按能量选。staleSeconds 之外的源不参选，否则一首歌停了还会锁在旧源上。
+// 按能量挑选 staleSeconds 内最活跃的音源：多路 RemoteIO 并存时部分源可能恒零，不能固定取首路；
+// 超时源淘汰，避免停播后锁定旧源。
 static DKSource *DKLoudestLiveSource(double staleSeconds, uint64_t now) {
     uint32_t count = DKSourceCount.load(std::memory_order_acquire);
     DKSource *best = nullptr;
@@ -1088,8 +1077,8 @@ uint32_t DKAudioTapCopyLatestSamples(float *out, uint32_t count, double *sampleR
     memcpy(out, DKLiveRing[ring] + start, first * sizeof(float));
     if (count > first) memcpy(out + first, DKLiveRing[ring], (count - first) * sizeof(float));
 
-    // 拷贝期间实时侧可能已经绕回来盖掉了我们正在读的那一段。复读游标判定：
-    // 写入前进超过"环长 − 窗长"就说明被追上了，这一帧直接丢（60 Hz 下看不出来）。
+    // 拷贝期间实时侧可能绕回覆盖正在读的段落：写入前进超过「环长 − 窗长」即被追上，本帧丢弃
+    // （60 Hz 刷新下不可见）。
     uint64_t after = source->liveWrite.load(std::memory_order_acquire);
     if (after - before > kDKLiveRingFrames - count) return 0;
 
@@ -1227,11 +1216,7 @@ BOOL DKAudioTapReadSlot(uint32_t index, DKAudioTapSlot *out) {
     return YES;
 }
 
-// ioData 的实测排布，以及它与缓存 ASBD 的说法是否一致。
-//
-// 两者本来就允许不一致：ASBD 来自 kAudioUnitScope_Input，描述的是抖音推进去的格式；
-// ioData 是 unit 填完之后交给硬件的那份。0.5.2-beta2 在设备上就是「ASBD 说交错、
-// ioData 是 2 buffer × 1 声道」，按 ASBD 读会读错——下混因此改为只信这里的数字。
+// 输出最近一次 PostRender ioData 实际排布并与输入 ASBD 比对（两者允许不同，下混以 ioData 为准）。
 static NSDictionary *DKBufferLayoutJSON(DKSource *source) {
     uint32_t buffers = source->layoutNumberBuffers.load(std::memory_order_relaxed);
     if (buffers == 0) return @{};   // 窗口内没有回调，没量到

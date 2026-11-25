@@ -1,3 +1,5 @@
+// DKInteractionIconDraw.h — 按 24 单位网格绘制内置互动图标的矢量接口。
+
 #ifndef DKInteractionIconDraw_h
 #define DKInteractionIconDraw_h
 #import <CoreGraphics/CoreGraphics.h>

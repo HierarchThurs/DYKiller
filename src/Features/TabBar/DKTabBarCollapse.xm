@@ -1,8 +1,4 @@
-//
-//  DKTabBarCollapse.xm
-//  功能：底栏动态收缩 —— 上下滑判定、收缩后的点击穿透与设置项。
-//  收缩与展开交给 DKGlassTabBar.xm 调系统入口；结构与实测见 docs/tab-bar-collapse.md。
-//
+// DKTabBarCollapse.xm — 底栏动态收缩：手势判定、收缩态点击穿透、收缩底板几何拦截与设置项。
 
 #import "DKTabBarCollapse.h"
 #import "DKGlassTabBar.h"
@@ -35,8 +31,7 @@ DKTabBarCollapseSide DKTabBarCollapseCurrentSide(void) {
 
 #pragma mark - 上下滑判定
 
-// 只旁听不抢手势：不取消、不延迟触摸，与页面自己的滚动同时识别。
-// 每次手势最多触发一次，滚动容器由触摸点向上查，不依赖抖音的页面类名。
+// 仅旁听触摸（不取消、不延迟），沿响应链向上识别可竖向滚动的 UIScrollView。
 @interface DKTabBarCollapsePanTarget : NSObject <UIGestureRecognizerDelegate>
 @end
 

@@ -1,4 +1,4 @@
-// 搜索结果分组、行与分段标题。
+// DKSearchResults.m — 搜索结果的分组、行与分段标题。
 #import "DKSearchViews.h"
 #import "DKSearchIndex.h"
 #import "DKSettingsInternal.h"

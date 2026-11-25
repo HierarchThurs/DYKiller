@@ -1,9 +1,4 @@
-//
-//  DKListenGlassNav.m
-//  DYKiller
-//
-//  听抖音页与分类列表页共用的顶部：返回圆钮与标题胶囊。玻璃放在原生按钮下方的透明层里，整块玻璃都能点。
-//
+// DKListenGlassNav.m — 听抖音页与分类列表页共用的顶部返回圆钮与标题胶囊玻璃，玻璃下方铺透明命中层。
 
 #import "DKImageOpaque.h"
 #import "DKListenGlass.h"

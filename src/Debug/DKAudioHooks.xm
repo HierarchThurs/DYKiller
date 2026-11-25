@@ -1,20 +1,6 @@
-//
-//  DKAudioHooks.xm
-//  DYKiller
-//
-//  Apple 高层音频/播放器事件。所有方法保持原调用与返回值，
-//  不安装 AVAudioNode tap，也不主动改变播放、会话或路由。
-//
-//  只保留四类观测点：会话状态（决定静音与中断语义）、AVAudioEngine 启停
-//  （判断是否存在第二条音频链路）、AVPlayer 的播放与静音（回答「静音时 PCM
-//  是否已归零」）、进程外播放器的身份（回答「图文 BGM 走的是哪条」）。
-//  真正的取样在 DKAudioTap。
-//
-//  为什么需要第四类：0.5.2-beta4 实测图文类型 feed 的 BGM 在响，而两只 RemoteIO
-//  输出单元照常回调、送出的却是数字静音（三秒 rms 全零）。进程内的 AudioUnit /
-//  AudioQueue / AVAudioEngine 全部排除，那条音频只可能由 mediaserverd 代为渲染，
-//  即 AVPlayer 或 AVAudioPlayer。这两族的入口在此登记，一次导出即可定位。
-//
+// DKAudioHooks.xm — Apple 高层音频/播放器事件观测点，保持原调用与返回值。
+// 不安装 AVAudioNode tap，也不改变播放、会话或路由，实时取样在 DKAudioTap；观测四类：会话状态、
+// AVAudioEngine 启停、AVPlayer 播放与静音、进程外播放器身份，分别回答静音语义与图文 BGM 链路。
 
 #import "DKAudioProbe.h"
 #import "DKAudioHooks.h"
@@ -170,10 +156,8 @@ NSArray<NSDictionary *> *DKAudioHooksCoverageJSON(void) {
 
 %hook AVAudioEngine
 
-// AVAudioEngine 的 RemoteIO 是 AVFAudio 在共享缓存内部创建的，那次
-// AudioComponentInstanceNew 是缓存内直连调用，fishhook 的 GOT 重绑定拦不到——
-// 于是「引擎在出声」和「进程内没有我们能看见的输出单元」可以同时成立。
-// 登记构造，后续状态由媒体快照逐次读。
+// AVAudioEngine 的 RemoteIO 由 AVFAudio 在共享缓存内直连创建，fishhook 的 GOT 重绑定拦不到，
+// 于是「引擎在出声」与「进程内没有可见的输出单元」可以同时成立；登记构造，后续状态由媒体快照逐次读。
 - (instancetype)init {
     id engine = %orig;
     if (engine && DKAudioProbeIsEnabled()) {
@@ -203,9 +187,8 @@ NSArray<NSDictionary *> *DKAudioHooksCoverageJSON(void) {
 
 %hook AVPlayer
 
-// 登记构造而不只是登记播放：beta5 实测 play / pause / setRate: 全程 0 命中，
-// 但播放完全可能由 AVFoundation 内部路径驱动（AVPlayerLooper 之类）。
-// 对象总得先被创建——从构造入手就不依赖「它用哪个 setter」这个猜测。
+// 登记构造而不只是登记播放：播放可能由 AVFoundation 内部路径驱动，对象却必先被创建，
+// 从构造入手不依赖它调用哪个 setter。
 - (instancetype)init {
     id player = %orig;
     if (player && DKAudioProbeIsEnabled()) DKAudioProbeRecordObjectDetails(@"AVPlayer.init", player, @{});
@@ -259,7 +242,7 @@ NSArray<NSDictionary *> *DKAudioHooksCoverageJSON(void) {
     }
 }
 
-// 抖音很可能直接写 rate 而不调 play——beta4 三份导出里 play/pause 一次都没命中。
+// 播放可能只写 rate 而不调 play，故 rate 也必须登记。
 - (void)setRate:(float)rate {
     %orig;
     if (DKAudioProbeIsEnabled()) {
@@ -298,8 +281,7 @@ NSArray<NSDictionary *> *DKAudioHooksCoverageJSON(void) {
 
 %end
 
-// AVAudioPlayer 也在 mediaserverd 里出声，进程内同样没有 PCM 可取；
-// 但它自带 metering，若图文 BGM 走的是它，可视化就只能拿到电平而拿不到频谱。
+// AVQueuePlayer 是 AVPlayer 的子类，播放事件由 AVPlayer 的 hook 覆盖，这里只补构造入口。
 %hook AVQueuePlayer
 
 - (instancetype)initWithItems:(NSArray<AVPlayerItem *> *)items {
@@ -313,6 +295,8 @@ NSArray<NSDictionary *> *DKAudioHooksCoverageJSON(void) {
 
 %end
 
+// AVAudioPlayer 同样在 mediaserverd 里出声，进程内没有 PCM 可取；它自带 metering，
+// 若图文 BGM 走的是它，可视化只能拿到电平而拿不到频谱。
 %hook AVAudioPlayer
 
 - (instancetype)initWithContentsOfURL:(NSURL *)url error:(NSError **)outError {

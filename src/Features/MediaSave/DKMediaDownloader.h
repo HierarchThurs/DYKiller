@@ -1,4 +1,4 @@
-// 顺序下载：候选与镜像逐个重试，下载结果交给校验，校验不过就换下一个地址。
+// DKMediaDownloader.h — 顺序下载：候选与镜像逐个重试，校验不过就换下一个地址。
 #ifndef DKMediaDownloader_h
 #define DKMediaDownloader_h
 

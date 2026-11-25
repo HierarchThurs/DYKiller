@@ -1,3 +1,4 @@
+// DKPublishRegion.m — 区划与 GeoNames 的国家 / 地名查询、缓存与失败重试。
 #import "DKPublishRegion.h"
 
 // 查询失败的地名 ID 隔这么久再试（网络或额度恢复后可以重新查到）。

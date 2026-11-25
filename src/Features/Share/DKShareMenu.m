@@ -1,4 +1,4 @@
-// 分享面板：累计原生业务标识与显示文案，按开关过滤功能行。
+// DKShareMenu.m — 分享面板：累计原生业务标识与显示文案，按开关过滤功能行。
 #import "DKShareMenu.h"
 #import "DKKeys.h"
 #import "DKUtils.h"

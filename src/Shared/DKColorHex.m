@@ -1,3 +1,5 @@
+// DKColorHex.m — 十六进制颜色归一化与固定色 / 渐变方案串校验实现。
+
 #import "DKColorHex.h"
 
 static NSString *DKColorHexCanonical(id raw, BOOL keepAlpha) {

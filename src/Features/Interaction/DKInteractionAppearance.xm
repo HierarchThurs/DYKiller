@@ -1,9 +1,4 @@
-//
-//  DKInteractionAppearance.xm
-//  DYKiller
-//
-//  视频右侧互动按钮、头像和听音乐组件的外观定制。
-//
+// DKInteractionAppearance.xm — 视频右侧互动按钮、头像和听音乐组件的外观定制。
 
 #import "DKInteractionAppearance.h"
 #import "DouyinHeaders.h"
@@ -44,7 +39,6 @@ static CGFloat DKInteractionOffset(UIView *view) {
     return MAX(DKAdjustValue(DKKeyInteractionOffset), DKProgressTimeLift(view));
 }
 
-// 缩放或位移生效时，右侧栈的几何偏离抖音原位。
 static BOOL DKInteractionGeometryActive(UIView *view) {
     return DKInteractionOffset(view) != 0
         || DKInteractionScale(DKKeyInteractionScale) != 1.0
@@ -107,7 +101,6 @@ static void DKInteractionCollectMute(UIView *stack, NSMutableArray<UIView *> *re
     DKInteractionCollectViews(stack, @"AFDCancelMuteAwemeView", result);
 }
 
-// 仍可点击（显示或隐藏）的目标：互动按钮、头像容器（头像本体与关注加号、私信小圆标）、音乐组件。
 static void DKInteractionCollectClickTargets(UIView *stack, NSMutableArray<UIView *> *result) {
     if (DKPrefDisplayMode(DKKeyInteractionDisplay) != DKDisplayModeRemove) {
         DKInteractionCollectViews(stack, @"AWEFeedVideoButton", result);
@@ -178,7 +171,6 @@ static CGFloat DKInteractionRowScale(UIView *row) {
     return 1.0;
 }
 
-// 行内容底边（行坐标）：未隐藏的直接子视图底边最大值；没有可见子视图时取行底。
 static CGFloat DKInteractionRowContentBottom(UIView *row) {
     CGFloat bottom = CGRectGetMinY(row.bounds);
     BOOL found = NO;
@@ -223,7 +215,7 @@ void DKInteractionAppearanceApplyStack(AWEElementStackView *stack) {
 
 #pragma mark - 移除
 
-// 「移除」由行隐藏实现（见 DKElementRowHiding）：隐藏行不参与命中，右侧栈按抖音原生排布收拢。
+// 「移除」由 DKElementRowHiding 置 hidden 实现：隐藏行不参与命中，右侧栈按抖音原生排布收拢。
 BOOL DKInteractionRowRemoved(UIView *row) {
     BOOL buttons = DKPrefDisplayMode(DKKeyInteractionDisplay) == DKDisplayModeRemove;
     BOOL avatar = DKPrefDisplayMode(DKKeyAvatarDisplay) == DKDisplayModeRemove;
@@ -240,9 +232,8 @@ BOOL DKInteractionRowRemoved(UIView *row) {
 
 #pragma mark - 命中让位
 
-// 进度条容器与右侧栈同属一个父视图且层级更高，其扩展触控区会盖住右侧栈底部。
-// 缩放或上移生效时按 UIKit 的顺序问容器下方的兄弟：第一个接收该点的兄弟就是容器放手后的去处，
-// 只有它是右侧栈、命中可点目标且点位在该目标自身范围内时容器才放手；目标 bounds 外的扩展触控区仍归进度条。
+// 进度条容器层级高于同父级的右侧栈，其扩展触控区会覆盖栈底部。
+// 几何偏移生效时按 UIKit 兄弟顺序探测：仅当首个接收方为右侧栈且点落在可点目标自身 bounds 内时放手。
 static BOOL DKInteractionStackClaimsPoint(UIView *container, CGPoint point, UIEvent *event) {
     if (!DKInteractionGeometryActive(container)) return NO;
     NSArray<UIView *> *siblings = container.superview.subviews;

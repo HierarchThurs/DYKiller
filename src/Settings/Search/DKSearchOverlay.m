@@ -1,4 +1,4 @@
-// 搜索覆盖层的挂载、键盘跟踪与展开收起事务。
+// DKSearchOverlay.m — 搜索覆盖层的挂载、键盘跟踪与展开收起事务。
 #import "DKSearchOverlay.h"
 #import "DKSearchViews.h"
 #import "DKSearchIndex.h"

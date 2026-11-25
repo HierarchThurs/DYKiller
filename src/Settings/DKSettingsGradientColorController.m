@@ -1,8 +1,4 @@
-//
-//  DKSettingsGradientColorController.m
-//  渐变颜色设置子页面：预览、逐色选色/十六进制、拖动排序、删除、添加与整条不透明度。
-//  所有编辑即时提交，返回时不保留未落盘草稿。
-//
+// DKSettingsGradientColorController.m — 渐变颜色的编辑子页面。
 
 #import "DKSettingsColorEditors.h"
 #import "DKColorHex.h"

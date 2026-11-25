@@ -1,19 +1,4 @@
-//
-//  DKTabBarRemoval.xm
-//  功能：底栏项目移除 —— 朋友 / 商城 / 消息 / 我 / 拍摄逐项移除，勾选后立即生效。
-//
-//  实现：
-//   - 按钮的 type 是抖音的 tab 类型枚举，经 AWENormalModeTabBarItemConfigsMap 换成 tabID 认人，
-//     不依赖标题、顺序与 validIndex。
-//   - 移除只写抖音按钮的 hidden（记下原值，取消时还原），不碰交互与透明度——那两样归悬浮玻璃底栏管。
-//     玻璃底栏镜像时跳过隐藏按钮，开关玻璃两种模式共用这一处状态。
-//   - 抖音每次布局都重设全部按钮 frame 且不跳过隐藏按钮，%orig 之后把剩余按钮在原占用区间内
-//     等宽均分；取消移除后下一次布局自然复原。
-//   - 其他插件（如 DYYY）也在底栏布局里逐轮重写 hidden 与 frame，谁的 hook 在外层取决于加载顺序。
-//     按钮基类上的 setHidden: / setFrame: 守住结果：移除期间他人写的 hidden 只记作原值；
-//     本轮均分之后到下一次主队列循环之前，他人写的横向位置按槽位改写。两种顺序结果一致。
-//   - 拍摄移除时拦下拍摄按钮的气泡。
-//
+// DKTabBarRemoval.xm — 底栏项目移除：按 tabID 隐藏按钮并等宽均分剩余按钮。
 
 #import "DKTabBarRemoval.h"
 #import "DouyinHeaders.h"
@@ -27,17 +12,16 @@ static NSString *const kDKTabMapClass = @"AWENormalModeTabBarItemConfigsMap";
 static NSString *const kDKTabMapShared = @"sharedMap";
 static NSString *const kDKTabMapLookup = @"getTabIdWithTabBarItemType:";
 
-// 不由本功能隐藏时按钮应有的 hidden：隐藏前的值，以及移除期间他人写入的最新值。有值即「由本功能隐藏」。
+// 接管前的原 hidden 值及移除期间外部写入值；存在即表示由本模块隐藏。
 static char kDKRemovalOriginalHiddenKey;
-// 均分后的横向槽位（x 与宽度存在 CGRect 的 origin.x / size.width），只在锁定窗口内生效。
+// 均分后的横向槽位（仅在锁定窗口内生效）。
 static char kDKRemovalSlotKey;
 
-// 本功能自己在写 hidden / frame，两个守门 hook 放行。
+// 本模块写入标记，守门 hook 放行。
 static BOOL gRemovalWriting = NO;
-// 本轮均分之后到下一次主队列循环之前为 YES：这段时间里他人写 frame 按槽位改写。
+// 当轮均分至下一次主队列循环期间锁定横向槽位。
 static BOOL gRemovalFrameLock = NO;
 
-// 最近一次布局的抖音底栏，设置改动后据此立即重排。
 static __weak AWENormalModeTabBar *gRemovalBar = nil;
 
 static id DKRemovalValue(id object, NSString *key) {
@@ -155,8 +139,7 @@ static void DKRemovalApplyHidden(NSArray<UIView *> *buttons) {
     }
 }
 
-// 锁定窗口开到下一次主队列循环：同一轮布局里在外层 hook 写下的 frame 都落在窗口内，
-// 抖音下一轮布局写的是它自己的原始位置，均分区间据此重算。
+// 锁定横向位置至下一次主队列循环，防止当轮外层 hook 覆写均分结果。
 static void DKRemovalLockFrames(void) {
     if (gRemovalFrameLock) return;
     gRemovalFrameLock = YES;
@@ -165,8 +148,7 @@ static void DKRemovalLockFrames(void) {
     });
 }
 
-// 剩余按钮在抖音给全部按钮划定的区间内等宽均分，y 与高度保持抖音的值。
-// 区间取自 %orig 刚写下的 frame（含被隐藏的按钮），抖音另有容器或侧边元素时也不越界。
+// 在 %orig 写出的原始按钮区间内等宽均分可见按钮，保持 y 与高度不变。
 static void DKRemovalRedistribute(NSArray<UIView *> *buttons) {
     BOOL removed = NO;
     UIView *container = buttons.firstObject.superview;
@@ -212,8 +194,7 @@ void DKTabBarRemovalRefresh(void) {
 
 %hook AWENormalModeTabBar
 
-// %orig 前后各隐藏一次：同类 hook（悬浮玻璃底栏）在 %orig 之后读按钮，不论两者谁在外层，
-// 读到的都是本轮最终的 hidden。均分必须在 %orig 写完 frame 之后。
+// %orig 前后各同步一次 hidden，确保同类 hook 读到一致状态；均分须在 %orig 写出 frame 之后。
 - (void)layoutSubviews {
     gRemovalBar = self;
     DKRemovalApplyHidden(DKRemovalButtons(self));
@@ -225,7 +206,7 @@ void DKTabBarRemovalRefresh(void) {
 
 %end
 
-// 底栏按钮的公共基类，三种按钮都不自己实现这两个方法（40.7.0 ObjC 元数据核对）。
+// 底栏按钮公共基类。
 %hook AWENormalModeTabBarButton
 
 - (void)setHidden:(BOOL)hidden {

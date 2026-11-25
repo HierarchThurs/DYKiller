@@ -1,9 +1,4 @@
-//
-//  DKChatInput.m
-//  DYKiller
-//
-//  聊天输入区的基础设施：宿主判定、ivar 读取、组件查找、布局对象登记与刷新。
-//
+// DKChatInput.m — 聊天输入区基础设施：宿主判定、ivar 读取、组件查找、布局登记与统一刷新。
 
 #import "DKChatInput.h"
 #import "DKChatTopBar.h"

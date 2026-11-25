@@ -1,3 +1,4 @@
+// DKMediaSaveTask.m — 串行执行一次保存：逐项下载、校验、转换、写入相册并汇总结果。
 #import "DKMediaSaveTask.h"
 #import "DKMediaDownloader.h"
 #import "DKMediaFormat.h"
@@ -108,7 +109,6 @@ static NSString *DKFileSize(NSURL *file) {
     return [NSString stringWithFormat:@"正在保存 %lu/%lu", (unsigned long)MIN(self.index + 1, total), (unsigned long)total];
 }
 
-// 整体进度：已完成单元数加当前单元的下载进度，再按单元总数归一。
 - (double)progressFraction {
     NSUInteger total = self.items.count;
     if (!total) return 0;

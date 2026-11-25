@@ -1,6 +1,4 @@
-//
-//  DKGlassGuard.m
-//
+// DKGlassGuard.m — 守卫表与系统可用性判定：低系统清掉已持久化的受守卫键值。
 
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
@@ -71,7 +69,7 @@ BOOL DKGlassIsGatedKey(NSString *key) {
     return key.length && [DKGlassGatedKeySet() containsObject:key];
 }
 
-// 低系统清掉旧版留下的开值，设置项显示为关；升到 iOS 26 后按默认关。
+// 低系统清除已持久化的受守卫键值，避免设置项显示为开或在升级后自动激活。
 static void DKGlassResetPrefsIfUnsupported(void) {
     if (DKGlassOSAvailable()) return;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;

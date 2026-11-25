@@ -1,10 +1,4 @@
-//
-//  DKClassDump.m
-//  DYKiller
-//
-//  基于 ObjC 运行时生成类头文件文本。
-//  DKClassIsSafe 用于限制可内省类集合。
-//
+// DKClassDump.m — ObjC 运行时类头文件生成与安全内省过滤。
 
 #import "DKClassDump.h"
 #import <CoreFoundation/CoreFoundation.h>
@@ -24,7 +18,7 @@ static NSString *DKCString(const char *value) {
 
 #pragma mark - 安全内省检查
 
-// 用 CFSet + NULL 回调按指针身份比较，用于跳过不安全类。
+// 不安全类集合：CFSet 用 NULL 回调按指针身份比较。
 static CFSetRef DKUnsafeClassSet;
 static Class DKcNSObject;
 static Class DKcNSProxy;

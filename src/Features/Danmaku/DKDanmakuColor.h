@@ -1,4 +1,4 @@
-// 弹幕正文与点赞信息的可复位着色，复用同一条目的配色。
+// DKDanmakuColor.h — 弹幕正文与点赞信息的可复位着色接口，复用同一条目的配色。
 #ifndef DKDanmakuColor_h
 #define DKDanmakuColor_h
 #import "DouyinHeaders.h"

@@ -1,9 +1,4 @@
-//
-//  DKCommentHeaderClean.h
-//  DYKiller
-//
-//  评论区顶部：业务标签行与评论分页的显示 / 隐藏 / 移除。
-//
+// DKCommentHeaderClean.h — 评论区顶部业务标签行与评论分页的状态查询接口。
 
 #ifndef DKCommentHeaderClean_h
 #define DKCommentHeaderClean_h

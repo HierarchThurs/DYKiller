@@ -1,9 +1,4 @@
-//
-//  DKBackupSettings.xm
-//  备份工具页的四行：备份到文件、从文件恢复、撤销上次恢复、恢复默认设置。
-//  导出与读入走系统文件选择器；恢复先弹摘要，可进明细页；
-//  恢复、撤销与恢复默认完成后统一弹结果提示，建议彻底退出并重新打开抖音，不提供重启、不强制。
-//
+// DKBackupSettings.xm — 备份工具设置页：导出、恢复、撤销与恢复默认。
 
 #import "DKBackupDetailPage.h"
 #import "DKBackupEntries.h"
@@ -149,7 +144,6 @@ static void DKPresentPicker(UIViewController *presenter, UIDocumentPickerViewCon
 
 #pragma mark - 备份页的行
 
-// 按当前状态重写「备份到文件」「撤销上次恢复」的右侧文案与可用态。
 static void DKRefreshRows(void) {
     UIViewController *page = DKSettingsCurrentPage();
     DKSettingsFindItem(page, DKKeyBackupExport).detail = DKExportDetail();

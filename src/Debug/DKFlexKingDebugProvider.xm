@@ -1,3 +1,4 @@
+// DKFlexKingDebugProvider.xm — 向外部注册 DYKiller 诊断快照 Provider（符号缺失时静默跳过）。
 #import "DKFlexKingProviderSDK.h"
 #import "DKBackupEntries.h"
 #import "DKMediaSaveDiagnostics.h"

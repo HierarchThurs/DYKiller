@@ -1,8 +1,4 @@
-//
-//  DKColorScheme.h
-//  文字改色的颜色方案：六种互斥模式、存值读取、颜色序列与渐变图案色。弹幕改色与发布时间地区共用。
-// 固定色与自定义渐变保留存值中的 alpha；弹幕消费端按原生透明度策略使用颜色。
-//
+// DKColorScheme.h — 文字改色方案：六种互斥模式、存值读取、颜色序列与渐变图案色。
 
 #ifndef DKColorScheme_h
 #define DKColorScheme_h
@@ -46,8 +42,8 @@ NSString *DKColorSchemeSignature(DKColorSchemeMode mode, NSString *fixedHex, NSS
 NSArray<UIColor *> *DKColorSchemePalette(DKColorSchemeMode mode, NSString *fixedHex, NSString *gradientHex,
                                          NSUInteger rotation);
 
-/// 颜色序列 → 文字前景色。单色原样返回；多色生成水平渐变图案色，渐变铺在 [start, start + width]，
-/// 坐标以绘制文字的视图原点为准（图案相位跟随视图原点）。
+/// 颜色序列 → 文字前景色。单色原样返回；多色生成水平渐变图案色，铺在 [start, start + width]，
+/// 坐标以绘制文字的视图原点为准。固定色与自定义渐变保留存值 alpha。
 UIColor *DKColorSchemeRender(NSArray<UIColor *> *colors, CGFloat start, CGFloat width, CGFloat scale);
 
 #ifdef __cplusplus

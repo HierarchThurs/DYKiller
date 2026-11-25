@@ -1,8 +1,4 @@
-//
-//  DKSettingsMenu.xm
-//  在「抖音设置」主页插入 DYKiller 入口，并按 DKSettingsLayout 建出各级设置页。
-//  页面统一走 DKMakeSettingsPage：卡片样式、viewModel 挂在关联对象上、出现时接管弹窗宿主并重算联动锁。
-//
+// DKSettingsMenu.xm — 在抖音设置主页注入 DYKiller 入口，并按布局表构建各级设置页。
 
 #import "DKSettingsInternal.h"
 #import "DKSettingsLayout.h"
@@ -362,7 +358,7 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
 
 %hook AWESettingBaseViewController
 
-// 手动创建的设置页 viewModel 为 nil 时，回落到我们挂载的关联对象
+// 手动创建的设置页 viewModel 为 nil 时，回落到我们挂载的关联对象。
 - (AWESettingBaseViewModel *)viewModel {
     AWESettingBaseViewModel *orig = %orig;
     if (!orig) return objc_getAssociatedObject(self, &kDKViewModelKey);
@@ -378,14 +374,12 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     DKSearchAttach(self);
 }
 
-// 页面消失时撤掉搜索入口与为圆钮预留的底部占位。
 - (void)viewWillDisappear:(BOOL)animated {
     %orig;
     if (!DKPageViewModel(self)) return;
     DKSearchDetach(self);
 }
 
-// 跨页跳转后定位到目标行并闪现。
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     if (!DKPageViewModel(self)) return;

@@ -1,11 +1,4 @@
-//
-//  DKTabBarIconDraw.h
-//  DYKiller
-//
-//  底栏图标的绘制核心：纯 CoreGraphics，不依赖 UIKit，可在 macOS 上渲染核对。
-//  图形取自 docs/tab-bar-icons-preview.html 的定稿路径，24×24 网格、线宽 1.75。
-//  context 须为 UIKit 朝向（原点在左上、y 向下），且带 alpha（镂空用 kCGBlendModeClear）。
-//
+// DKTabBarIconDraw.h — 底栏图标 CoreGraphics 绘制（24×24 网格、线宽 1.75，不依赖 UIKit）。
 
 #ifndef DKTabBarIconDraw_h
 #define DKTabBarIconDraw_h
