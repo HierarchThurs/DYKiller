@@ -79,6 +79,7 @@ BOOL DKGlassHasCompatRenderer(NSString *key) {
                DKKeyTopBarGlassHeight, DKKeyTopBarGlassLength,
                DKKeyGlassTabBar, DKKeyGlassTabBarClear,
                DKKeyGlassTabBarCapsuleHeight, DKKeyGlassTabBarCapsuleLength,
+               DKKeyGlassTabBarPlusSize,
                nil];
     });
     return key.length && [set containsObject:key];

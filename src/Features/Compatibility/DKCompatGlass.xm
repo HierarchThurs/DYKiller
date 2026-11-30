@@ -10,11 +10,18 @@ static char kDKCompatTopCenterKey;
 static char kDKCompatTopLeftKey;
 static char kDKCompatTopRightKey;
 static char kDKCompatBottomKey;
+static char kDKCompatPlusKey;
+static __weak UIView *gDKCompatBottomBar;
+
+static id DKCompatObject(id object, NSString *key) {
+    if (!object || !key.length) return nil;
+    @try { return [object valueForKey:key]; }
+    @catch (__unused NSException *e) { return nil; }
+}
 
 static UIView *DKCompatValue(UIView *view, NSString *key) {
-    if (!view || !key.length) return nil;
-    @try { id value = [view valueForKey:key]; return [value isKindOfClass:UIView.class] ? value : nil; }
-    @catch (__unused NSException *e) { return nil; }
+    id value = DKCompatObject(view, key);
+    return [value isKindOfClass:UIView.class] ? value : nil;
 }
 
 static void DKCompatUpdateGeometry(DKCompatGlassView *glass, CGRect frame, CGFloat radius) {
@@ -109,11 +116,15 @@ static void DKCompatApplyTopBar(UIView *container) {
 
 static void DKCompatApplyBottomBar(UIView *bar) {
     if (@available(iOS 26.0, *)) return;
+    gDKCompatBottomBar = bar;
     BOOL enabled = [[NSUserDefaults standardUserDefaults] boolForKey:DKKeyGlassTabBar];
     DKCompatGlassView *glass = objc_getAssociatedObject(bar, &kDKCompatBottomKey);
+    DKCompatGlassView *plusGlass = objc_getAssociatedObject(bar, &kDKCompatPlusKey);
     if (!enabled) {
         [glass removeFromSuperview];
+        [plusGlass removeFromSuperview];
         objc_setAssociatedObject(bar, &kDKCompatBottomKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(bar, &kDKCompatPlusKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
     CGRect bounds = bar.bounds;
@@ -137,9 +148,48 @@ static void DKCompatApplyBottomBar(UIView *bar) {
         }
         [bar insertSubview:glass atIndex:MIN(index, bar.subviews.count)];
     }
-    glass.clear = [[NSUserDefaults standardUserDefaults] boolForKey:DKKeyGlassTabBarClear];
+    BOOL clear = [[NSUserDefaults standardUserDefaults] boolForKey:DKKeyGlassTabBarClear];
+    glass.clear = clear;
     DKCompatUpdateGeometry(glass, frame, h / 2.0);
     glass.layer.masksToBounds = YES;
+
+    // The center publish button gets its own independently adjustable glass disc.
+    NSArray *buttons = DKCompatObject(bar, @"tabBarButtons");
+    UIView *publishButton = nil;
+    for (id candidate in buttons) {
+        id type = DKCompatObject(candidate, @"type");
+        if ([type respondsToSelector:@selector(longLongValue)]
+            && [type longLongValue] == 2 && [candidate isKindOfClass:UIView.class]) {
+            publishButton = candidate;
+            break;
+        }
+    }
+    if (publishButton) {
+        if (!plusGlass) {
+            plusGlass = [[DKCompatGlassView alloc] initWithClear:clear];
+            objc_setAssociatedObject(bar, &kDKCompatPlusKey, plusGlass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        if (publishButton.superview == bar) {
+            if (plusGlass.superview != bar ||
+                [bar.subviews indexOfObjectIdenticalTo:plusGlass] > [bar.subviews indexOfObjectIdenticalTo:publishButton]) {
+                [bar insertSubview:plusGlass belowSubview:publishButton];
+            }
+        } else if (plusGlass.superview != bar) {
+            [bar insertSubview:plusGlass atIndex:MIN(1, bar.subviews.count)];
+        }
+        plusGlass.clear = clear;
+        CGRect buttonFrame = [publishButton convertRect:publishButton.bounds toView:bar];
+        CGFloat baseDiameter = MIN(CGRectGetWidth(buttonFrame), CGRectGetHeight(buttonFrame));
+        CGFloat plusScale = MAX(0.60, MIN(1.25, DKAdjustValue(DKKeyGlassTabBarPlusSize) / 100.0));
+        CGFloat diameter = baseDiameter * plusScale;
+        CGRect disc = CGRectMake(CGRectGetMidX(buttonFrame) - diameter / 2.0,
+                                 CGRectGetMidY(buttonFrame) - diameter / 2.0, diameter, diameter);
+        DKCompatUpdateGeometry(plusGlass, disc, diameter / 2.0);
+        plusGlass.layer.masksToBounds = YES;
+    } else if (plusGlass) {
+        [plusGlass removeFromSuperview];
+        objc_setAssociatedObject(bar, &kDKCompatPlusKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
 }
 
 %group DKCompatGlassHooks
@@ -168,4 +218,12 @@ static void DKCompatApplyBottomBar(UIView *bar) {
             %init(DKCompatGlassHooks);
         }
     }
+}
+
+// Called by the shared settings callback so iOS 18 sliders update immediately.
+void DKCompatGlassRefreshBottomBar(void) {
+    UIView *bar = gDKCompatBottomBar;
+    if (!bar) return;
+    [bar setNeedsLayout];
+    [bar layoutIfNeeded];
 }
