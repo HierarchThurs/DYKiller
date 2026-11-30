@@ -19,7 +19,7 @@ static NSString *const kDKPadTitleSuffix = @" (iPad)";
 static NSString *const kDKPhoneTitleSuffix = @" (iPhone)";
 
 static BOOL DKKeyGlassLocked(NSString *key) {
-    return !DKGlassOSAvailable() && DKGlassIsGatedKey(key);
+    return !DKGlassOSAvailable() && DKGlassIsGatedKey(key) && !DKGlassHasCompatRenderer(key);
 }
 
 static BOOL DKKeyPadLocked(NSString *key) {
