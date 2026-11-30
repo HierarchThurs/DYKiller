@@ -69,11 +69,27 @@ BOOL DKGlassIsGatedKey(NSString *key) {
     return key.length && [DKGlassGatedKeySet() containsObject:key];
 }
 
+BOOL DKGlassHasCompatRenderer(NSString *key) {
+    static NSSet<NSString *> *set;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        set = [NSSet setWithObjects:
+               DKKeyTopBarGlass, DKKeyTopBarGlassClear,
+               DKKeyTopBarGlassHeight, DKKeyTopBarGlassLength,
+               DKKeyGlassTabBar, DKKeyGlassTabBarClear,
+               DKKeyGlassTabBarCapsuleHeight, DKKeyGlassTabBarCapsuleLength,
+               nil];
+    });
+    return key.length && [set containsObject:key];
+}
+
 // 低系统清除已持久化的受守卫键值，避免设置项显示为开或在升级后自动激活。
 static void DKGlassResetPrefsIfUnsupported(void) {
     if (DKGlassOSAvailable()) return;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     for (NSString *key in DKGlassGatedKeySet()) {
+        // Top/bottom bar glass now has a UIKit blur/highlight fallback on iOS 14–25.
+        if (DKGlassHasCompatRenderer(key)) continue;
         [defaults removeObjectForKey:key];
     }
     [defaults synchronize];
