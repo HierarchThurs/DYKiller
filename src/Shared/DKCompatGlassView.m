@@ -1,12 +1,9 @@
-// DKCompatGlassView.m — UIKit-only glass approximation for systems without UIGlassEffect.
+// DKCompatGlassView.m — subtle native UIKit material for systems without UIGlassEffect.
 #import "DKCompatGlassView.h"
-#import <QuartzCore/QuartzCore.h>
 
 @implementation DKCompatGlassView {
     UIVisualEffectView *_blurView;
     UIView *_tintView;
-    CAGradientLayer *_highlightLayer;
-    CALayer *_edgeLayer;
 }
 
 - (instancetype)initWithClear:(BOOL)clear {
@@ -20,6 +17,8 @@
     self.layer.cornerRadius = 18.0;
     _clear = clear;
 
+    // Prefer Apple's native, restrained material blur over the previous
+    // decorative gradient/highlight treatment.
     UIBlurEffectStyle style = clear ? UIBlurEffectStyleSystemUltraThinMaterial
                                     : UIBlurEffectStyleSystemThinMaterial;
     _blurView = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:style]];
@@ -31,24 +30,12 @@
     _blurView.layer.cornerRadius = self.layer.cornerRadius;
     [self addSubview:_blurView];
 
+    // A very light neutral wash keeps the material legible without making it milky.
     _tintView = [[UIView alloc] initWithFrame:self.bounds];
     _tintView.userInteractionEnabled = NO;
     _tintView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _tintView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:clear ? 0.055 : 0.095];
+    _tintView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:clear ? 0.018 : 0.035];
     [self addSubview:_tintView];
-
-    _highlightLayer = [CAGradientLayer layer];
-    _highlightLayer.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.0].CGColor,
-                               (id)[UIColor colorWithWhite:1 alpha:clear ? 0.22 : 0.30].CGColor,
-                               (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
-    _highlightLayer.locations = @[@0.0, @0.12, @0.42];
-    _highlightLayer.startPoint = CGPointMake(0.0, 0.0);
-    _highlightLayer.endPoint = CGPointMake(1.0, 1.0);
-    [self.layer addSublayer:_highlightLayer];
-
-    _edgeLayer = [CALayer layer];
-    _edgeLayer.backgroundColor = [UIColor colorWithWhite:1 alpha:clear ? 0.25 : 0.32].CGColor;
-    [self.layer addSublayer:_edgeLayer];
     return self;
 }
 
@@ -58,18 +45,12 @@
     UIBlurEffectStyle style = clear ? UIBlurEffectStyleSystemUltraThinMaterial
                                     : UIBlurEffectStyleSystemThinMaterial;
     _blurView.effect = [UIBlurEffect effectWithStyle:style];
-    _tintView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:clear ? 0.055 : 0.095];
-    _highlightLayer.colors = @[(id)[UIColor colorWithWhite:1 alpha:0.0].CGColor,
-                               (id)[UIColor colorWithWhite:1 alpha:clear ? 0.22 : 0.30].CGColor,
-                               (id)[UIColor colorWithWhite:1 alpha:0.0].CGColor];
-    _edgeLayer.backgroundColor = [UIColor colorWithWhite:1 alpha:clear ? 0.25 : 0.32].CGColor;
+    _tintView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:clear ? 0.018 : 0.035];
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     _blurView.frame = self.bounds;
     _blurView.layer.cornerRadius = self.layer.cornerRadius;
-    _highlightLayer.frame = self.bounds;
-    _edgeLayer.frame = CGRectMake(0, 0, CGRectGetWidth(self.bounds), 1.0);
 }
 @end
