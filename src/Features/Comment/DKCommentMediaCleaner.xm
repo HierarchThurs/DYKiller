@@ -31,6 +31,7 @@ static char kDKMediaOriginalAccessibilityKey;
 static char kDKMediaOriginalContentModeKey;
 static char kDKMediaCollectionExpandedKey;
 static char kDKMediaCollectionSizeKey;
+static char kDKMediaNativeFrameKey;
 static char kDKMediaNativeReanchorKey;
 static char kDKMediaPendingReanchorKey;
 
@@ -345,12 +346,26 @@ static BOOL DKMediaReanchorCurrentItem(AWECommentMediaFeedViewController *contro
     return YES;
 }
 
+// 原生 viewDidLayoutSubviews 把集合视图 frame 与自己算出的页面 frame 比对，不一致即重设 frame、
+// 使布局失效并异步回卷分页。比对期间呈现原生上次写入的 frame，比对结束后再撑满整窗。
+static void DKMediaPresentNativeFrame(AWECommentMediaFeedViewController *controller) {
+    UICollectionView *collection = DKMediaPageCollection(controller);
+    NSValue *nativeFrame = objc_getAssociatedObject(collection, &kDKMediaNativeFrameKey);
+    if (!nativeFrame || DKMediaRectsClose(collection.frame, nativeFrame.CGRectValue)) return;
+    [UIView performWithoutAnimation:^{
+        collection.frame = nativeFrame.CGRectValue;
+    }];
+}
+
 static void DKMediaResetCollectionState(AWECommentMediaFeedViewController *controller) {
     UICollectionView *collection = DKMediaPageCollection(controller);
     if (!collection || ![objc_getAssociatedObject(collection, &kDKMediaCollectionExpandedKey) boolValue]) {
         return;
     }
 
+    DKMediaPresentNativeFrame(controller);
+    objc_setAssociatedObject(collection, &kDKMediaNativeFrameKey,
+                             nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(collection, &kDKMediaCollectionExpandedKey,
                              nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(collection, &kDKMediaCollectionSizeKey,
@@ -405,9 +420,14 @@ static void DKMediaApplyCollectionState(AWECommentMediaFeedViewController *contr
                                  @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     BOOL pendingReanchor = [objc_getAssociatedObject(controller, &kDKMediaPendingReanchorKey) boolValue];
+    // 此时的 frame 是原生本轮校正后的结果；与整窗一致时无需交还。
+    BOOL nativeDiffers = !DKMediaRectsClose(collection.frame, targetFrame);
+    objc_setAssociatedObject(collection, &kDKMediaNativeFrameKey,
+                             nativeDiffers ? [NSValue valueWithCGRect:collection.frame] : nil,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     [UIView performWithoutAnimation:^{
-        if (!DKMediaRectsClose(collection.frame, targetFrame)) collection.frame = targetFrame;
+        if (nativeDiffers) collection.frame = targetFrame;
         if (sizeChanged) {
             [collection.collectionViewLayout invalidateLayout];
             [collection layoutIfNeeded];
@@ -487,6 +507,7 @@ static void DKMediaApplyImageCellState(AWECommentMediaFeedImageCell *cell) {
 - (void)viewDidLayoutSubviews {
     BOOL outerSuppress = gDKMediaSuppressAdaptiveLayout;
     gDKMediaSuppressAdaptiveLayout = DKCommentMediaCleanerEnabled();
+    DKMediaPresentNativeFrame(self);
     %orig;
     gDKMediaSuppressAdaptiveLayout = outerSuppress;
     [gDKMediaControllers addObject:self];
