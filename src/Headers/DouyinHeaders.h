@@ -73,9 +73,11 @@
 #pragma mark - 详情页视频功能组用到的类
 
 @class AWEAwemeDetailTableView;
+@class AWEAwemeDetailBottomBarCoordinator;
 
 @interface AWEAwemeDetailTableViewController : UIViewController
 @property (nonatomic, strong) AWEAwemeDetailTableView *tableView;
+@property (nonatomic, strong) AWEAwemeDetailBottomBarCoordinator *bottomBarCoordinator;
 @property (nonatomic, copy) NSString *referString;
 - (BOOL)canShowFixedBottomBar;
 - (void)setBottomBarHidden:(BOOL)hidden;
@@ -94,6 +96,37 @@
 
 @interface AWELivePostWorkLiveCardLayoutDataLayer : NSObject
 - (double)normalHeight;
+@end
+
+@protocol AWEAwemeDetailBottomBarController <NSObject>
+- (UIView *)bottomBarView;
+@end
+
+// 详情页底栏协调器：按当前作品选中并挂载底栏控制器；setBottomBarHidden: 写入当前底栏视图的 hidden。
+// bottomBarBackgroundView 是垫在底栏下方的整块底色，updateBottomBarBackgroundViewWithBottomBarView: 写入其颜色；
+// 作为整块底色启用时 awe_basicFrameFillBackgroundView 返回该视图（否则为 nil），
+// 其 alpha 只在配置底色与 updateBottomBarAlpha: 时同步为当前底栏视图的 alpha。
+@interface AWEAwemeDetailBottomBarCoordinator : NSObject
+@property (nonatomic, strong) NSObject<AWEAwemeDetailBottomBarController> *activeBottomBarController;
+@property (nonatomic, strong) UIView *bottomBarBackgroundView;
+- (void)setBottomBarHidden:(BOOL)hidden;
+- (void)updateBottomBarWithAweme:(id)aweme updateTiming:(long long)timing;
+- (void)updateBottomBarBackgroundViewWithBottomBarView:(UIView *)bottomBarView;
+- (UIView *)awe_basicFrameFillBackgroundView;
+@end
+
+@interface AWEImBottomInputViewBarController : NSObject             // 私信来源详情页的快捷回复底栏控制器
+@end
+
+@interface AWEDetailFeedPageInfoData : NSObject
+@property (nonatomic, weak) AWEAwemeDetailTableViewController *tmp_containerVC;
+@end
+
+// 详情表的数据源与代理；行高按调用时的表高计算。
+@interface AWEDetailFeedListContainer : NSObject
+@property (nonatomic, strong) AWEAwemeDetailTableView *tableView;
+@property (nonatomic, strong) AWEDetailFeedPageInfoData *pageInfo;
+- (double)heightForRowAtIndexPath:(NSIndexPath *)indexPath;
 @end
 
 @interface AWEAwemeIMDetailTableViewController : AWEAwemeDetailTableViewController   // 私信「分享视频」详情页专属表控制器（作用域判定用）

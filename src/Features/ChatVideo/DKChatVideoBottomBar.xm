@@ -85,6 +85,20 @@ static void DKApplyBarBackground(UIView *view, BOOL clear) {
 
 %end
 
+// 协调器挂载私信快捷回复栏时不经过 setBottomBarHidden:，更新完成后经同一入口隐藏；
+// 之后的原生显隐请求由详情控制器的 setBottomBarHidden: 统一改写为隐藏。
+%hook AWEAwemeDetailBottomBarCoordinator
+
+- (void)updateBottomBarWithAweme:(id)aweme updateTiming:(long long)timing {
+    %orig;
+    if (DKShouldHideDetailBottomBar()
+        && [self.activeBottomBarController isKindOfClass:%c(AWEImBottomInputViewBarController)]) {
+        [self setBottomBarHidden:YES];
+    }
+}
+
+%end
+
 #pragma mark - 好友页快捷回复栏
 
 %hook AWEIMFeedVideoQuickReplayInputViewController
@@ -161,9 +175,32 @@ static void DKApplyDetailBarTransparency(AWECommentInputBackgroundView *bar) {
 
 %end
 
+#pragma mark - 协调器整块底色
+
+// 协调器每次按作品更新底栏都经此重写底栏下方整块底色的颜色；视频全屏开启时在写入后清为透明，关闭后还原。
+%group DKDetailBarFillBackgroundHook
+
+%hook AWEAwemeDetailBottomBarCoordinator
+
+- (void)updateBottomBarBackgroundViewWithBottomBarView:(UIView *)bottomBarView {
+    %orig;
+    DKApplyBarBackground(self.bottomBarBackgroundView, DKVideoFullscreenOn());
+}
+
+%end
+
+%end
+
 #pragma mark - 设置项注册
 
 %ctor {
+    %init;
+    Class coordinatorClass = NSClassFromString(@"AWEAwemeDetailBottomBarCoordinator");
+    if (class_getInstanceMethod(coordinatorClass, @selector(updateBottomBarBackgroundViewWithBottomBarView:))
+        && class_getInstanceMethod(coordinatorClass, @selector(bottomBarBackgroundView))) {
+        %init(DKDetailBarFillBackgroundHook);
+    }
+
     DKSettingsRegister(DKKeyDetailHideBottomBar, ^AWESettingItemModel *{
         return DKMakeSwitch(DKKeyDetailHideBottomBar, @"作品详情页底栏移除",
                             @"好友页、搜索页、用户作品页统一隐藏底部输入栏并禁止点击");
