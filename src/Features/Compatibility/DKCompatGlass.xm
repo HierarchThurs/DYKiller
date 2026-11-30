@@ -144,12 +144,12 @@ static void DKCompatApplyBottomBar(UIView *bar) {
 
 %group DKCompatGlassHooks
 %hook AWEFeedTopBarContainer
-- (void)layoutSubviews { %orig; DKCompatApplyTopBar(self); }
-- (void)didMoveToWindow { %orig; if (self.window) DKCompatApplyTopBar(self); }
+- (void)layoutSubviews { %orig; DKCompatApplyTopBar((UIView *)self); }
+- (void)didMoveToWindow { %orig; if (((UIView *)self).window) DKCompatApplyTopBar((UIView *)self); }
 %end
 %hook AWENormalModeTabBar
-- (void)layoutSubviews { %orig; DKCompatApplyBottomBar(self); }
-- (void)didMoveToWindow { %orig; if (self.window) DKCompatApplyBottomBar(self); }
+- (void)layoutSubviews { %orig; DKCompatApplyBottomBar((UIView *)self); }
+- (void)didMoveToWindow { %orig; if (((UIView *)self).window) DKCompatApplyBottomBar((UIView *)self); }
 %end
 %end
 
