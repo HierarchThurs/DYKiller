@@ -7,6 +7,7 @@
 #import <objc/runtime.h>
 
 static BOOL gDKDetailHooksInstalled;
+static BOOL gDKDetailListHookInstalled;
 static const CGFloat kDKDetailHeightTolerance = 0.5;
 static NSUInteger gDKDetailPrepareRuns;
 static NSUInteger gDKDetailPrepareChanges;
@@ -17,6 +18,7 @@ struct DKDetailHeightStats {
 static DKDetailHeightStats gDKDetailFixedStats = {};
 static DKDetailHeightStats gDKDetailIndexStats = {};
 static DKDetailHeightStats gDKDetailRowStats = {};
+static DKDetailHeightStats gDKDetailListStats = {};
 
 @interface DKDetailTableReference : NSObject
 @property (nonatomic, weak) UITableView *table;
@@ -80,12 +82,15 @@ static double DKDetailRowHeight(UITableView *table, double nativeHeight,
 NSString *DKVideoDetailTableStats(void) {
     return [NSString stringWithFormat:
         @"详情行高 Hook=%@  详情建行前准备 跑=%lu 补正=%lu  固定行高 跑=%lu 修正=%lu  "
-         "索引行高 跑=%lu 修正=%lu  表代理行高 跑=%lu 修正=%lu",
+         "索引行高 跑=%lu 修正=%lu  表代理行高 跑=%lu 修正=%lu  "
+         "列表容器行高 Hook=%@ 跑=%lu 修正=%lu",
         gDKDetailHooksInstalled ? @"已安装" : @"入口缺失",
         (unsigned long)gDKDetailPrepareRuns, (unsigned long)gDKDetailPrepareChanges,
         (unsigned long)gDKDetailFixedStats.runs, (unsigned long)gDKDetailFixedStats.changes,
         (unsigned long)gDKDetailIndexStats.runs, (unsigned long)gDKDetailIndexStats.changes,
-        (unsigned long)gDKDetailRowStats.runs, (unsigned long)gDKDetailRowStats.changes];
+        (unsigned long)gDKDetailRowStats.runs, (unsigned long)gDKDetailRowStats.changes,
+        gDKDetailListHookInstalled ? @"已安装" : @"入口缺失",
+        (unsigned long)gDKDetailListStats.runs, (unsigned long)gDKDetailListStats.changes];
 }
 
 %group DKVideoDetailTableHooks
@@ -141,6 +146,23 @@ NSString *DKVideoDetailTableStats(void) {
 
 %end
 
+// 列表容器作为详情表数据源时由它提供行高，首轮建行时表仍是原高；先准备表再统一整页行高。
+%group DKDetailListContainerHooks
+
+%hook AWEDetailFeedListContainer
+
+- (double)heightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    if (!DKVideoFullscreenOn()) return %orig;
+    UITableView *table = self.tableView;
+    DKPrepareDetailTable(self.pageInfo.tmp_containerVC, table);
+    double nativeHeight = %orig;
+    return DKDetailRowHeight(table, nativeHeight, &gDKDetailListStats);
+}
+
+%end
+
+%end
+
 %group DKLiveCardNormalHeightHook
 
 %hook AWELivePostWorkLiveCardLayoutDataLayer
@@ -161,6 +183,16 @@ NSString *DKVideoDetailTableStats(void) {
     if (class_getInstanceMethod(dataLayerClass, @selector(normalHeight))) {
         gDKLiveCardDataLayerClass = dataLayerClass;
         %init(DKLiveCardNormalHeightHook);
+    }
+
+    Class listClass = NSClassFromString(@"AWEDetailFeedListContainer");
+    if (class_getInstanceMethod(listClass, @selector(heightForRowAtIndexPath:))
+        && class_getInstanceMethod(listClass, @selector(tableView))
+        && class_getInstanceMethod(listClass, @selector(pageInfo))
+        && class_getInstanceMethod(NSClassFromString(@"AWEDetailFeedPageInfoData"),
+                                   @selector(tmp_containerVC))) {
+        %init(DKDetailListContainerHooks);
+        gDKDetailListHookInstalled = YES;
     }
 
     Class controllerClass = NSClassFromString(@"AWEAwemeDetailTableViewController");
