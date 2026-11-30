@@ -15,6 +15,9 @@ BOOL DKGlassOSAvailable(void);
 /// 该键是否属于液态玻璃 / 音频可视化守卫表。
 BOOL DKGlassIsGatedKey(NSString *key);
 
+/// Whether a gated preference has an iOS 14+ compatibility renderer in this build.
+BOOL DKGlassHasCompatRenderer(NSString *key);
+
 #ifdef __cplusplus
 }
 #endif
