@@ -355,7 +355,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
         ]),
     ]);
 
-    DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃 (iOS26+)"
+    DKSettingsPage *glass = [[DKSettingsPage alloc] initWithTitle:@"液态玻璃"
                                                              icon:@"ic_rectangleonrectangleup_outlined_20"
                                                        identifier:DKKeySettingsPageGlass
                                                          sections:@[
