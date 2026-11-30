@@ -68,3 +68,5 @@ jobs:
           path: |
             packages/*.deb
             packages/*.dylib
+
+# Trigger the integration build after enabling Actions on the fork.
