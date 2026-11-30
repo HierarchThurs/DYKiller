@@ -74,6 +74,7 @@ BOOL DKGlassHasCompatRenderer(NSString *key) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         set = [NSSet setWithObjects:
+               DKKeySettingsPageGlass,
                DKKeyTopBarGlass, DKKeyTopBarGlassClear,
                DKKeyTopBarGlassHeight, DKKeyTopBarGlassLength,
                DKKeyGlassTabBar, DKKeyGlassTabBarClear,
