@@ -41,12 +41,13 @@ static void DKCompatApplyTopBar(UIView *container) {
     if (@available(iOS 26.0, *)) return;
     BOOL enabled = [[NSUserDefaults standardUserDefaults] boolForKey:DKKeyTopBarGlass];
     if (!enabled) {
-        for (const void *key in @[ [NSValue valueWithPointer:&kDKCompatTopCenterKey],
-                                   [NSValue valueWithPointer:&kDKCompatTopLeftKey],
-                                   [NSValue valueWithPointer:&kDKCompatTopRightKey] ]) {
-            DKCompatGlassView *glass = objc_getAssociatedObject(container, [key pointerValue]);
+        for (NSValue *keyValue in @[ [NSValue valueWithPointer:&kDKCompatTopCenterKey],
+                                     [NSValue valueWithPointer:&kDKCompatTopLeftKey],
+                                     [NSValue valueWithPointer:&kDKCompatTopRightKey] ]) {
+            const void *key = [keyValue pointerValue];
+            DKCompatGlassView *glass = objc_getAssociatedObject(container, key);
             [glass removeFromSuperview];
-            objc_setAssociatedObject(container, [key pointerValue], nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(container, key, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         return;
     }
