@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - integration/ios18-liquid-glass
     paths:
       - 'src/**'
       - 'Makefile'
