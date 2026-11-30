@@ -155,6 +155,17 @@ static void DKCompatApplyBottomBar(UIView *bar) {
 
 %ctor {
     if (@available(iOS 14.0, *)) {
-        if (!DKGlassOSAvailable()) %init(DKCompatGlassHooks);
+        if (!DKGlassOSAvailable()) {
+            // Enable compatibility glass on first install; preserve explicit user choices.
+            NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+            if (![defaults objectForKey:DKKeyTopBarGlass]) {
+                [defaults setBool:YES forKey:DKKeyTopBarGlass];
+            }
+            if (![defaults objectForKey:DKKeyGlassTabBar]) {
+                [defaults setBool:YES forKey:DKKeyGlassTabBar];
+            }
+            [defaults synchronize];
+            %init(DKCompatGlassHooks);
+        }
     }
 }
