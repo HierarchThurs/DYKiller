@@ -17,6 +17,32 @@ static UIView *DKCompatValue(UIView *view, NSString *key) {
     @catch (__unused NSException *e) { return nil; }
 }
 
+static void DKCompatUpdateGeometry(DKCompatGlassView *glass, CGRect frame, CGFloat radius) {
+    if (!glass) return;
+    BOOL hasExistingGeometry = glass.superview && glass.window && !CGRectIsEmpty(glass.frame);
+    BOOL changed = !CGRectEqualToRect(glass.frame, frame) ||
+                   fabs(glass.layer.cornerRadius - radius) > 0.25;
+    if (!changed) return;
+
+    if (!hasExistingGeometry) {
+        glass.frame = frame;
+        glass.layer.cornerRadius = radius;
+        return;
+    }
+
+    // Animate only real geometry changes. Repeated layout passes with identical
+    // values are ignored, avoiding a stream of redundant animations while scrolling.
+    [UIView animateWithDuration:0.22
+                          delay:0.0
+                        options:UIViewAnimationOptionBeginFromCurrentState |
+                                UIViewAnimationOptionAllowUserInteraction |
+                                UIViewAnimationOptionCurveEaseInOut
+                     animations:^{
+        glass.frame = frame;
+        glass.layer.cornerRadius = radius;
+    } completion:nil];
+}
+
 static DKCompatGlassView *DKCompatGlass(UIView *host, const void *key, CGRect frame, CGFloat radius, BOOL clear) {
     if (!host || CGRectIsEmpty(frame)) return nil;
     DKCompatGlassView *glass = objc_getAssociatedObject(host, key);
@@ -26,8 +52,7 @@ static DKCompatGlassView *DKCompatGlass(UIView *host, const void *key, CGRect fr
         [host insertSubview:glass atIndex:0];
     }
     glass.clear = clear;
-    glass.frame = frame;
-    glass.layer.cornerRadius = radius;
+    DKCompatUpdateGeometry(glass, frame, radius);
     glass.layer.masksToBounds = YES;
     return glass;
 }
@@ -113,8 +138,7 @@ static void DKCompatApplyBottomBar(UIView *bar) {
         [bar insertSubview:glass atIndex:MIN(index, bar.subviews.count)];
     }
     glass.clear = [[NSUserDefaults standardUserDefaults] boolForKey:DKKeyGlassTabBarClear];
-    glass.frame = frame;
-    glass.layer.cornerRadius = h / 2.0;
+    DKCompatUpdateGeometry(glass, frame, h / 2.0);
     glass.layer.masksToBounds = YES;
 }
 
