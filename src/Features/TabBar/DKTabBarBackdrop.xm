@@ -2,6 +2,7 @@
 
 #import "DKTabBarBackdrop.h"
 #import "DKGlassTabBar.h"
+#import "DKGlassGuard.h"
 #import "DKVideoFullscreen.h"
 #import "DKViewAdjust.h"
 #import "DouyinHeaders.h"
