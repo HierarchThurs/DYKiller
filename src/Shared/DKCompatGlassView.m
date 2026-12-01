@@ -28,14 +28,14 @@
     _blurView.layer.masksToBounds = YES;
     _blurView.layer.cornerCurve = kCACornerCurveContinuous;
     _blurView.layer.cornerRadius = self.layer.cornerRadius;
-    _blurView.alpha = clear ? 0.62 : 0.88;
+    _blurView.alpha = clear ? 1.0 : 0.88;
     [self addSubview:_blurView];
 
     // A very light neutral wash keeps the material legible without making it milky.
     _tintView = [[UIView alloc] initWithFrame:self.bounds];
     _tintView.userInteractionEnabled = NO;
     _tintView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    _tintView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:clear ? 0.006 : 0.025];
+    _tintView.backgroundColor = clear ? UIColor.clearColor : [UIColor colorWithWhite:1.0 alpha:0.025];
     [self addSubview:_tintView];
     return self;
 }
@@ -48,7 +48,7 @@
     _blurView.effect = [UIBlurEffect effectWithStyle:style];
     // Reduce the visual density of the ultra-thin clear material so video detail
     // remains visible through the fallback renderer on iOS 18–25.
-    _blurView.alpha = clear ? 0.62 : 0.88;
+    _blurView.alpha = clear ? 1.0 : 0.88;
     _tintView.backgroundColor = [UIColor colorWithWhite:1.0 alpha:clear ? 0.006 : 0.025];
 }
 
