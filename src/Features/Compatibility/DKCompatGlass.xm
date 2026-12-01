@@ -5,6 +5,7 @@
 #import "DKKeys.h"
 #import "DKAdjustRange.h"
 #import <objc/runtime.h>
+#import <QuartzCore/QuartzCore.h>
 
 static char kDKCompatTopCenterKey;
 static char kDKCompatTopLeftKey;
@@ -26,28 +27,17 @@ static UIView *DKCompatValue(UIView *view, NSString *key) {
 
 static void DKCompatUpdateGeometry(DKCompatGlassView *glass, CGRect frame, CGFloat radius) {
     if (!glass) return;
-    BOOL hasExistingGeometry = glass.superview && glass.window && !CGRectIsEmpty(glass.frame);
     BOOL changed = !CGRectEqualToRect(glass.frame, frame) ||
                    fabs(glass.layer.cornerRadius - radius) > 0.25;
     if (!changed) return;
 
-    if (!hasExistingGeometry) {
-        glass.frame = frame;
-        glass.layer.cornerRadius = radius;
-        return;
-    }
-
-    // Animate only real geometry changes. Repeated layout passes with identical
-    // values are ignored, avoiding a stream of redundant animations while scrolling.
-    [UIView animateWithDuration:0.22
-                          delay:0.0
-                        options:UIViewAnimationOptionBeginFromCurrentState |
-                                UIViewAnimationOptionAllowUserInteraction |
-                                UIViewAnimationOptionCurveEaseInOut
-                     animations:^{
-        glass.frame = frame;
-        glass.layer.cornerRadius = radius;
-    } completion:nil];
+    // Keep the glass geometry locked to the host layout. No interpolation,
+    // easing, fade, or spring: this avoids transient offsets during tab changes.
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    glass.frame = frame;
+    glass.layer.cornerRadius = radius;
+    [CATransaction commit];
 }
 
 static DKCompatGlassView *DKCompatGlass(UIView *host, const void *key, CGRect frame, CGFloat radius, BOOL clear) {
