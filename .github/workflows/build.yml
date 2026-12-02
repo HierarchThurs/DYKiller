@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - integration/ios18-liquid-glass
     paths:
       - 'src/**'
       - 'Makefile'
@@ -18,9 +19,9 @@ permissions:
 
 jobs:
   build:
-    # Pinned on purpose: the glass tab bar needs an iOS 26 SDK, and the macos-latest label
-    # migrates gradually — falling back to macOS 15 breaks the build on undeclared symbols.
-    runs-on: macos-26
+    # Use the macOS 26 Intel hosted runner: it includes the required iOS 26 SDK and
+    # avoids the intermittent ARM64 host-allocation failures seen in queued jobs.
+    runs-on: macos-26-intel
     env:
       THEOS_LOGOS_REV: a62370066a97e36d59b200a9fa10c5091f5e8972
 
@@ -67,3 +68,5 @@ jobs:
           path: |
             packages/*.deb
             packages/*.dylib
+
+# Trigger the integration build after enabling Actions on the fork.

@@ -2,6 +2,7 @@
 
 #import "DKTabBarBackdrop.h"
 #import "DKGlassTabBar.h"
+#import "DKGlassGuard.h"
 #import "DKVideoFullscreen.h"
 #import "DKViewAdjust.h"
 #import "DouyinHeaders.h"
@@ -25,7 +26,11 @@ static UIView *DKBackdropView(id object, const char *name) {
 }
 
 static BOOL DKBackdropShouldHide(void) {
-    return !DKGlassTabBarActive() && DKVideoFullscreenOn();
+    // iOS 18–25 compatibility glass is drawn over the original tab bar.
+    // Hide the native blur/backdrop while that renderer owns the surface;
+    // otherwise two independent blur layers make the glass look milky.
+    BOOL compatibilityGlassOwnsSurface = DKGlassTabBarActive() && !DKGlassOSAvailable();
+    return compatibilityGlassOwnsSurface || (!DKGlassTabBarActive() && DKVideoFullscreenOn());
 }
 
 static void DKBackdropApply(AWENormalModeTabBar *bar) {

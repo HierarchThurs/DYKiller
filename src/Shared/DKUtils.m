@@ -8,12 +8,12 @@
 #import <objc/runtime.h>
 
 BOOL DKPrefBool(NSString *key) {
-    if (DKGlassIsGatedKey(key) && !DKGlassOSAvailable()) return NO;
+    if (DKGlassIsGatedKey(key) && !DKGlassOSAvailable() && !DKGlassHasCompatRenderer(key)) return NO;
     return [[NSUserDefaults standardUserDefaults] boolForKey:key];
 }
 
 NSInteger DKPrefInteger(NSString *key) {
-    if (DKGlassIsGatedKey(key) && !DKGlassOSAvailable()) return 0;
+    if (DKGlassIsGatedKey(key) && !DKGlassOSAvailable() && !DKGlassHasCompatRenderer(key)) return 0;
     return [[NSUserDefaults standardUserDefaults] integerForKey:key];
 }
 
