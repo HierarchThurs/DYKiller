@@ -18,10 +18,19 @@
 static NSHashTable *gDKChatNaviComponents;
 static Class gDKChatTitleViewClass;
 static char kDKChatMenuViewKey;
-static const CGFloat kDKChatTopGap = 8.0;
+static char kDKChatCloseViewKey;
+const CGFloat kDKChatTopGap = 8.0;
 static char kDKChatTopLayoutKey;
 static char kDKChatTopExtraKey;
 static char kDKChatTopNativeLayoutKey;
+static char kDKChatStreakTipsKey;
+
+// 一轮「领火星」提示；提示元素全部消失后 ended 置位，火花按数字态尺寸排版。
+@interface DKChatStreakTips : NSObject
+@property (nonatomic) BOOL ended;
+@end
+@implementation DKChatStreakTips
+@end
 
 // 一块顶栏槽位：source 是玻璃身份、按压源与点击目标，frame（carrier 坐标）同时是点击范围。
 @interface DKChatTopSlot : NSObject
@@ -97,8 +106,14 @@ static CGPoint DKChatTopMid(CGRect rect) {
     return CGPointMake(CGRectGetMidX(rect), CGRectGetMidY(rect));
 }
 
+// 菜单类按钮与通话同排贴右，关闭类按钮与返回同排从左排起，均为圆形槽位。
 static UIView *DKChatTopMenuView(UIView *view) {
     if (view) objc_setAssociatedObject(view, &kDKChatMenuViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return view;
+}
+
+static UIView *DKChatTopCloseView(UIView *view) {
+    if (view) objc_setAssociatedObject(view, &kDKChatCloseViewKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return view;
 }
 
@@ -126,7 +141,8 @@ static NSArray<UIView *> *DKChatTopItems(AWENavigationBar *bar) {
             if (DKChatInputIsKind(view, @"AWEIMNavigationUnreadView")
                 || DKChatInputIsKind(view, @"AWEIMMessageListNaviBarTitleView")
                 || DKChatInputIsKind(view, @"AWEIMMessageVoipEntranceView")
-                || objc_getAssociatedObject(view, &kDKChatMenuViewKey)) [items addObject:view];
+                || objc_getAssociatedObject(view, &kDKChatMenuViewKey)
+                || objc_getAssociatedObject(view, &kDKChatCloseViewKey)) [items addObject:view];
         }
     }
     return [items sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
@@ -315,7 +331,7 @@ static CGFloat DKChatTopCenterLayout(DKChatTopLayout *layout, AWENavigationBar *
     layout.onlineDot = dot;
     DKAdjustAlpha(dot, online ? 1.0 : 0.0);
 
-    DKChatTopCenterSpec spec = {0};
+    DKChatTopCenterSpec spec = {};
     spec.row = row;
     spec.leftEdge = leftEdge;
     spec.rightEdge = rightEdge;
@@ -621,6 +637,40 @@ static void DKChatTopPageSync(UIViewController *host) {
     }
 }
 
+// 提示元素的动画里最晚结束的一段，即提示完全消失、数字重新淡入的时刻（媒体时间）；没有提示动画时为 0。
+static CFTimeInterval DKChatStreakTipsEndTime(AWEIMStreakFlameView *flame) {
+    CFTimeInterval end = 0.0;
+    UIView *elements[] = { flame.streakTipsLabelBackgroundView, flame.streakTipsTextLabel, flame.streakTipsIconImageView };
+    for (size_t index = 0; index < sizeof(elements) / sizeof(elements[0]); index++) {
+        CALayer *layer = elements[index].layer;
+        for (NSString *key in layer.animationKeys) {
+            CAAnimation *animation = [layer animationForKey:key];
+            end = MAX(end, [layer convertTime:animation.beginTime toLayer:nil] + animation.duration);
+        }
+    }
+    return end;
+}
+
+// 原生要到数字重新淡入之后才置回播放状态，数字这段时间仍按提示宽度靠左排；到提示消失的时刻提前按数字态重排。
+static void DKChatStreakTipsBegin(AWEIMStreakFlameView *flame) {
+    DKChatStreakTips *tips = [DKChatStreakTips new];
+    objc_setAssociatedObject(flame, &kDKChatStreakTipsKey, tips, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak AWEIMStreakFlameView *weakFlame = flame;
+    // 提示动画在置位后的同一轮调用里挂上，下一轮再读。
+    dispatch_async(dispatch_get_main_queue(), ^{
+        AWEIMStreakFlameView *current = weakFlame;
+        if (!current || objc_getAssociatedObject(current, &kDKChatStreakTipsKey) != tips) return;
+        CFTimeInterval delay = DKChatStreakTipsEndTime(current) - CACurrentMediaTime();
+        if (delay <= 0.0) return;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            AWEIMStreakFlameView *ending = weakFlame;
+            if (!ending || objc_getAssociatedObject(ending, &kDKChatStreakTipsKey) != tips) return;
+            tips.ended = YES;
+            [ending invalidateIntrinsicContentSize];
+        });
+    });
+}
+
 // 通用导航也被设置页复用，以普通聊天宿主和独立 store 限定处理范围。
 %group DKChatTopGlassHooks
 %hook AWENavigationBar
@@ -651,6 +701,13 @@ static void DKChatTopPageSync(UIViewController *host) {
 %hook AWEIMMessageListNaviBarChatDetailComponent
 - (UIView *)naviBarView { return DKChatTopMenuView(%orig); }
 %end
+// 浮层聊天的关闭与全屏按钮。
+%hook AWEIMMessageListNaviBarCloseComponent
+- (UIView *)naviBarView { return DKChatTopCloseView(%orig); }
+%end
+%hook AWEIMMessageListNaviBarFullScreenComponent
+- (UIView *)naviBarView { return DKChatTopMenuView(%orig); }
+%end
 %hook AWEIMNavigationUnreadView
 - (void)p_updateUI { %orig; DKChatTopSyncAncestorBar(self); }
 %end
@@ -666,11 +723,19 @@ static void DKChatTopPageSync(UIViewController *host) {
 }
 %end
 // 火花提示结束时原生只改状态、不重算尺寸，宽度停在提示态；状态变化后重算，标题栈随之重排。
+// 聊天页玻璃生效时，领火星提示在提示元素消失的时刻就切回数字态尺寸。
 %hook AWEIMStreakFlameView
 - (void)setIsAnimationPlaying:(BOOL)playing {
     BOOL changed = self.isAnimationPlaying != playing;
     %orig;
-    if (changed) [self invalidateIntrinsicContentSize];
+    if (!changed) return;
+    objc_setAssociatedObject(self, &kDKChatStreakTipsKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (playing && DKChatInputGlassWanted(DKChatInputControllerForPageView(self))) DKChatStreakTipsBegin(self);
+    [self invalidateIntrinsicContentSize];
+}
+- (CGSize)intrinsicContentSize {
+    DKChatStreakTips *tips = objc_getAssociatedObject(self, &kDKChatStreakTipsKey);
+    return tips.ended ? [self.class intrinsicContentSizeWithConfig:self.currentViewConfig] : %orig;
 }
 %end
 %hook DKChatGroupEntryBar

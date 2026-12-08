@@ -5,6 +5,8 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/// 顶栏两端按钮距屏幕边缘、相邻按钮之间的间距。
+extern const CGFloat kDKChatTopGap;
 void DKChatTopBarRefresh(void);
 void DKChatTopBarSync(UIView *bar);
 /// 原生页面布局期间撤销顶部位移，写入完成后同步最终几何。

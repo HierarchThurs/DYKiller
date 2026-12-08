@@ -216,8 +216,13 @@ static CGRect DKChatListTipsFrame(UIView *tips, CGRect frame) {
     DKChatListNativeLayout(self, ^{ %orig; });
 }
 %end
-// 未读提示的纵坐标从列表视图上沿算起，补回上沿延伸与让位量，落在顶部区域下方。
+// 未读提示的纵坐标从列表视图上沿算起，补回上沿延伸与让位量，落在顶部区域下方；两个实验分组实现各挂一处。
 %hook AWEIMTopAnchorComponent
+- (double)__bubbleYOrigin {
+    return %orig + DKChatListTopExtension(self);
+}
+%end
+%hook AWEIMAnchorNavigationComponent
 - (double)__bubbleYOrigin {
     return %orig + DKChatListTopExtension(self);
 }

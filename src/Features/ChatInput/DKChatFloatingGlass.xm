@@ -1,9 +1,10 @@
-// DKChatFloatingGlass.xm — 表情提示芯片、最近照片条与消息列表底部提示的浮动玻璃。
+// DKChatFloatingGlass.xm — 表情提示芯片、最近照片条、消息列表底部提示与右上角未读提示的浮动玻璃。
 
 #import "DKChatFloatingGlass.h"
 #import "DKChatGlassStore.h"
 #import "DKChatInput.h"
 #import "DKChatInputLayout.h"
+#import "DKChatTopBar.h"
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKUtils.h"
@@ -22,6 +23,9 @@ static NSHashTable<UIView *> *gDKChatPhotoStrips;
 static NSHashTable<UIView *> *gDKChatPhotoAssetCells;
 static NSHashTable<UIView *> *gDKChatPhotoAddCells;
 static NSHashTable<UIView *> *gDKChatBottomTips;
+static NSHashTable<UIView *> *gDKChatAnchorBubbles;
+// 右上角未读提示为玻璃加宽的右侧留白，提示视图上记录，玻璃不铺这一段。
+static char kDKChatAnchorInsetKey;
 // 照片格与其内容视图在接管前的裁剪、圆角与圆角曲线，关闭时还原。
 static char kDKChatPhotoClipsKey;
 static char kDKChatPhotoRadiusKey;
@@ -217,6 +221,37 @@ static void DKChatBottomTipsSync(UIView *tips) {
     }
 }
 
+// 右上角未读提示原生贴屏幕右缘、右端被切平。玻璃态把组件的内容右侧留白加上顶栏两端的边距，提示随之加宽、内容左移；
+// 加宽的这段不铺玻璃，胶囊两端都是半圆，右缘与顶栏按钮对齐。滑入滑出仍由原生改 frame 完成。
+static double DKChatAnchorPadding(id component, double padding) {
+    UIView *bubble = DKChatInputObjectIvar(component, "_tipsContainer");
+    if (!DKChatInputIsKind(bubble, @"AWEIMAnchorBubbleView")) return padding;
+    CGFloat inset = DKChatInputGlassWanted(DKChatInputController(component)) ? kDKChatTopGap : 0.0;
+    objc_setAssociatedObject(bubble, &kDKChatAnchorInsetKey, inset > 0.0 ? @(inset) : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return padding + inset;
+}
+
+// 白色形状填充与外圈阴影换成胶囊玻璃；图标、文字与红点保持原生。
+static void DKChatAnchorBubbleSync(AWEIMAnchorBubbleView *bubble) {
+    if (@available(iOS 26.0, *)) {
+        UIViewController *input = DKChatFloatingInput(bubble, gDKChatAnchorBubbles);
+        if (!input) {
+            [DKChatGlassStore removeStoreForOwner:bubble];
+            return;
+        }
+        DKChatGlassStore *store = [DKChatGlassStore storeForOwner:bubble create:YES];
+        if (store.syncing) return;
+        CGRect frame = bubble.bounds;
+        frame.size.width -= [objc_getAssociatedObject(bubble, &kDKChatAnchorInsetKey) doubleValue];
+        [store beginWithClear:DKPrefBool(DKKeyChatInputGlassClear) style:DKChatInputStyle(input)];
+        [store clearFillOfShapeLayer:bubble.shapeLayer];
+        [store clearShadowOfView:bubble];
+        [store placeGlassFor:bubble in:bubble frame:frame shape:DKChatGlassShapeRounded
+                      radius:CGRectGetHeight(frame) * 0.5 interactive:YES tint:nil];
+        [store end];
+    }
+}
+
 void DKChatFloatingGlassRefresh(void) {
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{ DKChatFloatingGlassRefresh(); });
@@ -227,6 +262,7 @@ void DKChatFloatingGlassRefresh(void) {
     for (UIView *cell in gDKChatPhotoAssetCells.allObjects) DKChatPhotoAssetCellSync((UICollectionViewCell *)cell);
     for (UIView *cell in gDKChatPhotoAddCells.allObjects) DKChatPhotoAddCellSync((UICollectionViewCell *)cell);
     for (UIView *tips in gDKChatBottomTips.allObjects) DKChatBottomTipsSync(tips);
+    for (UIView *bubble in gDKChatAnchorBubbles.allObjects) DKChatAnchorBubbleSync((AWEIMAnchorBubbleView *)bubble);
 }
 
 %group DKChatFloatingGlassHooks
@@ -311,6 +347,26 @@ void DKChatFloatingGlassRefresh(void) {
     DKChatBottomTipsSync(self);
 }
 %end
+%hook AWEIMAnchorNavigationComponent
+- (double)containerRightPadding {
+    return DKChatAnchorPadding(self, %orig);
+}
+%end
+// 换文案与加宽经布局回调重排，出现时挂进聊天页；主题重载经 setFillColor: 重写白底。
+%hook AWEIMAnchorBubbleView
+- (void)layoutSubviews {
+    %orig;
+    DKChatAnchorBubbleSync(self);
+}
+- (void)didMoveToWindow {
+    %orig;
+    DKChatAnchorBubbleSync(self);
+}
+- (void)setFillColor:(UIColor *)color {
+    %orig;
+    DKChatAnchorBubbleSync(self);
+}
+%end
 %end
 
 %ctor {
@@ -319,6 +375,7 @@ void DKChatFloatingGlassRefresh(void) {
     gDKChatPhotoAssetCells = [NSHashTable weakObjectsHashTable];
     gDKChatPhotoAddCells = [NSHashTable weakObjectsHashTable];
     gDKChatBottomTips = [NSHashTable weakObjectsHashTable];
+    gDKChatAnchorBubbles = [NSHashTable weakObjectsHashTable];
     if (DKGlassOSAvailable()) {
         %init(DKChatFloatingGlassHooks);
     }
