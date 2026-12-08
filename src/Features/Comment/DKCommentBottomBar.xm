@@ -541,6 +541,22 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
 
 %end
 
+// 协调器的基础淡入在翻页后与按作品更新时把底栏和整块底色的 alpha 直接写回 1，不经底栏布局；
+// 已抑制的底栏不参与淡入，协调器改走非淡入路径，整块底色仍按底栏 alpha 同步。
+%group DKDetailBarBasicFadeHook
+
+%hook AWEAwemeDetailBottomBarCoordinator
+
+- (BOOL)awe_shouldApplyBasicFadeForController:(NSObject<AWEAwemeDetailBottomBarController> *)controller {
+    UIView *bottomBarView = [controller bottomBarView];
+    if (bottomBarView && [objc_getAssociatedObject(bottomBarView, &kViewSuppressedKey) boolValue]) return NO;
+    return %orig;
+}
+
+%end
+
+%end
+
 #pragma mark - 设置与编辑状态
 
 %ctor {
@@ -549,6 +565,12 @@ static void DKSetCommentEditing(AWECommentContainerViewController *controller, B
         class_getInstanceMethod(NSClassFromString(@"AWEAwemeDetailTableViewController"), @selector(bottomBarCoordinator))
         && class_getInstanceMethod(NSClassFromString(@"AWEAwemeDetailBottomBarCoordinator"),
                                    @selector(awe_basicFrameFillBackgroundView));
+
+    %init;
+    if (class_getInstanceMethod(NSClassFromString(@"AWEAwemeDetailBottomBarCoordinator"),
+                                @selector(awe_shouldApplyBasicFadeForController:))) {
+        %init(DKDetailBarBasicFadeHook);
+    }
 
     DKSettingsRegister(DKKeyCommentReplyBottomBarMode, ^AWESettingItemModel *{
         AWESettingItemModel *item = DKMakeChoice(DKKeyCommentReplyBottomBarMode, @"评论区回复底栏", @[ @"显示", @"隐藏", @"移除" ]);

@@ -18,19 +18,6 @@ static BOOL DKShouldHideDetailBottomBar(void) {
     return DKPrefBool(DKKeyDetailHideBottomBar);
 }
 
-static AWEAwemeIMDetailTableViewController *DKFindIMDetailController(UIViewController *vc) {
-    static Class imDetailCls;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        imDetailCls = NSClassFromString(@"AWEAwemeIMDetailTableViewController");
-    });
-    for (int i = 0; vc && i < 10; i++) {
-        if (imDetailCls && [vc isKindOfClass:imDetailCls]) return (AWEAwemeIMDetailTableViewController *)vc;
-        vc = vc.parentViewController;
-    }
-    return nil;
-}
-
 static void DKApplyBarBackground(UIView *view, BOOL clear) {
     if (!view) return;
     id orig = objc_getAssociatedObject(view, &kBarOrigBGKey);
@@ -76,15 +63,6 @@ static void DKApplyBarBackground(UIView *view, BOOL clear) {
 
 %end
 
-%hook AWEAwemeIMDetailTableViewController
-
-- (void)setBottomBarHidden:(BOOL)hidden {
-    if (DKShouldHideDetailBottomBar()) hidden = YES;
-    %orig(hidden);
-}
-
-%end
-
 // 协调器挂载私信快捷回复栏时不经过 setBottomBarHidden:，更新完成后经同一入口隐藏；
 // 之后的原生显隐请求由详情控制器的 setBottomBarHidden: 统一改写为隐藏。
 %hook AWEAwemeDetailBottomBarCoordinator
@@ -108,11 +86,6 @@ static void DKApplyBarBackground(UIView *view, BOOL clear) {
 
     BOOL clear = DKVideoFullscreenOn() || DKShouldHideDetailBottomBar();
     DKApplyBarBackground(self.view, clear);
-
-    if (DKShouldHideDetailBottomBar()) {
-        AWEAwemeIMDetailTableViewController *detail = DKFindIMDetailController(self);
-        if (detail) [detail setBottomBarHidden:YES];
-    }
 }
 
 %end
