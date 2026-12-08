@@ -18,7 +18,7 @@ static NSString *const DKLongPressMenuFieldTitle = @"title";
 extern "C" {
 #endif
 
-/// 打开过的菜单里出现过的原生菜单项，按收录顺序；只返回 id 为字符串的字典项。
+/// 打开过的菜单里出现过的原生菜单项，按收录顺序；只返回 id 为字符串的字典项，自身文案不代表整项的项按整项命名。
 NSArray<NSDictionary *> *DKLongPressMenuCatalog(DKLongPressMenuKind kind);
 
 /// 一次菜单的原生项（按菜单顺序的 {id, title}）并入目录：新项追加在后，已有项不变；目录不变时不写。
@@ -35,6 +35,9 @@ NSInteger DKLongPressMenuHiddenCount(DKLongPressMenuKind kind);
 
 /// 宫格每行个数：1（抖音原生列表）到 4。
 NSInteger DKLongPressMenuColumns(DKLongPressMenuKind kind);
+
+/// 作品长按菜单里每项一行的普通分组：推荐与播放页的默认分组，主页面板的分享、反馈与功能分组。
+BOOL DKFeedMenuIsListGroup(id group);
 
 /// 作品长按菜单的分组换上新的菜单项后复制一份，其余属性照抄；原生行数跟随条目数时同步新条目数。
 /// source 不是 AWELongPressPanelViewGroupModel 时返回 nil。

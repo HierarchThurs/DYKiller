@@ -1,5 +1,5 @@
 // DKFeedMenuGrid.xm — 作品长按菜单的宫格排列：单按钮排成每行 2–4 个，带控件的整行项集中放在最下方。
-// 分区在 dataArray 取值时做：普通分组（groupType 0）拆成宫格区与长按钮区；取值钩子等所有 %ctor 跑完再装，套在插件保存项的插入钩子外面。
+// 分区在 dataArray 取值时做：每项一行的普通分组拆成宫格区与长按钮区；取值钩子等所有 %ctor 跑完再装，套在插件保存项的插入钩子外面。
 // 每行 2 个用半宽原生行 cell，3–4 个用现代格子 cell，整行项保留原生行；设置在下一次打开菜单时生效。
 
 #import "DouyinHeaders.h"
@@ -56,8 +56,6 @@ static BOOL DKFeedItemNeedsRow(id item) {
 // 宫格排列开启时把普通分组拆成宫格区与长按钮区；不需要时原样返回。
 static NSArray *DKFeedZoneGroups(NSArray *groups) {
     if (DKLongPressMenuColumns(DKLongPressMenuFeed) < 2 || ![groups isKindOfClass:NSArray.class]) return groups;
-    Class groupClass = NSClassFromString(@"AWELongPressPanelViewGroupModel");
-    if (!groupClass) return groups;
 
     NSMutableArray *result = [NSMutableArray arrayWithCapacity:groups.count + 1];
     NSMutableArray *tiles = [NSMutableArray array];
@@ -65,7 +63,7 @@ static NSArray *DKFeedZoneGroups(NSArray *groups) {
     AWELongPressPanelViewGroupModel *first = nil;
     NSUInteger tilePosition = 0;
     for (AWELongPressPanelViewGroupModel *group in groups) {
-        NSArray *items = [group isKindOfClass:groupClass] && group.groupType == 0 ? group.groupArr : nil;
+        NSArray *items = DKFeedMenuIsListGroup(group) ? group.groupArr : nil;
         if (![items isKindOfClass:NSArray.class]) {
             [result addObject:group];
             continue;
@@ -125,9 +123,8 @@ static DKFeedGridSection *DKFeedGridSectionFor(AWELongPressPanelTableViewControl
     if (columns < 2 || ![controller respondsToSelector:@selector(dataArray)]) return nil;
     NSArray *groups = controller.dataArray;
     if (![groups isKindOfClass:NSArray.class] || section < 0 || section >= (NSInteger)groups.count) return nil;
-    Class groupClass = NSClassFromString(@"AWELongPressPanelViewGroupModel");
     AWELongPressPanelViewGroupModel *group = groups[section];
-    if (!groupClass || ![group isKindOfClass:groupClass] || group.groupType != 0) return nil;
+    if (!DKFeedMenuIsListGroup(group)) return nil;
     NSArray *items = group.groupArr;
     if (![items isKindOfClass:NSArray.class] || items.count == 0) return nil;
     for (id item in items) {
@@ -193,7 +190,7 @@ static UIColor *DKFeedHighlightColor(void) {
 }
 
 // 半宽原生行：卡片底由外层画，自带的卡片底、分割线与右侧附件不显示。
-// 现代格子：只有 iconImage 的项（推荐、不感兴趣等）补上图标，去掉格子间的竖分割线。
+// 现代格子：去掉格子间的竖分割线；图标由现代格子的 updateUI: 钩子着色。
 - (void)dk_adjustContent {
     UIView *content = self.content;
     if ([content isKindOfClass:UITableViewCell.class]) {
@@ -206,10 +203,6 @@ static UIColor *DKFeedHighlightColor(void) {
     }
     AWEModernLongPressHorizontalSettingItemCell *cell = (AWEModernLongPressHorizontalSettingItemCell *)content;
     if ([cell respondsToSelector:@selector(setSeparatorHidden:)]) [cell setSeparatorHidden:YES];
-    UIImageView *icon = [cell respondsToSelector:@selector(buttonIcon)] ? cell.buttonIcon : nil;
-    UIImage *image = [self.viewModel respondsToSelector:@selector(iconImage)]
-        ? ((AWELongPressPanelBaseViewModel *)self.viewModel).iconImage : nil;
-    if ([icon isKindOfClass:UIImageView.class] && !icon.image && [image isKindOfClass:UIImage.class]) icon.image = image;
 }
 
 - (void)dk_setViewModel:(id)model columns:(NSInteger)columns {
@@ -325,6 +318,18 @@ static void DKFeedGridTilesWillAppear(AWELongPressPanelTableViewController *cont
     });
 }
 
+// 位图图标与原生行 cell 同一规则：按模板渲染并染成面板图标色，深浅主题随色值切换。
+// updateUI: 先重置图标，图标为空或仍是原样位图即未着色；原生自绘的图标（DUX 等）保持不动。
+static void DKFeedTintBitmapIcon(AWEModernLongPressHorizontalSettingItemCell *cell, id model) {
+    UIImage *bitmap = [model respondsToSelector:@selector(iconImage)] ? ((AWELongPressPanelBaseViewModel *)model).iconImage : nil;
+    UIImageView *icon = [cell respondsToSelector:@selector(buttonIcon)] ? cell.buttonIcon : nil;
+    Class config = NSClassFromString(@"AWEModernLongPressPanelUIConfig");
+    UIColor *color = [config respondsToSelector:@selector(itemIconColor)] ? [config itemIconColor] : nil;
+    if (!bitmap || !icon || !color || (icon.image && icon.image != bitmap)) return;
+    icon.image = [bitmap imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    icon.tintColor = color;
+}
+
 #pragma mark - 钩子
 
 %hook AWELongPressPanelTableViewController
@@ -377,6 +382,16 @@ static void DKFeedGridTilesWillAppear(AWELongPressPanelTableViewController *cont
 %new
 - (BOOL)tableView:(UITableView *)tableView shouldHighlightRowAtIndexPath:(NSIndexPath *)indexPath {
     return DKFeedGridSectionFor(self, indexPath.section) == nil;
+}
+
+%end
+
+// 每行 3–4 个时菜单项放进现代格子，所有菜单项都经这里配置。
+%hook AWEModernLongPressHorizontalSettingItemCell
+
+- (void)updateUI:(id)viewModel {
+    %orig;
+    if (DKLongPressMenuColumns(DKLongPressMenuFeed) > 2) DKFeedTintBitmapIcon(self, viewModel);
 }
 
 %end

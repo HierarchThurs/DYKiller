@@ -1,6 +1,6 @@
 // DKFeedMenuClean.xm — 作品长按菜单：收录原生菜单项并按勾选移除。
 // 面板每次装数据都经 -[AWELongPressPanelTableViewController setDataArray:]，在这里收录与过滤；原生项以 panelBizVMIdentifier 识别。
-// 分组内项全移除时整组去掉，原生项全移除时只留第一个普通分组（groupType 0）的空副本作面板结构；勾选在下次打开菜单生效。
+// 分组内项全移除时整组去掉，原生项全移除时只留第一个普通分组的空副本作面板结构；勾选在下次打开菜单生效。
 
 #import "DouyinHeaders.h"
 #import "DKKeys.h"
@@ -35,9 +35,8 @@ static NSString *DKFeedScene(NSArray *groups) {
 
 // 原生项全部移除后留下的面板结构：第一个普通分组的空副本。普通分组的行数随条目数，空组不出行。
 static id DKFeedMenuEmptyGroup(NSArray *groups) {
-    Class groupClass = NSClassFromString(@"AWELongPressPanelViewGroupModel");
-    for (AWELongPressPanelViewGroupModel *group in groups) {
-        if ([group isKindOfClass:groupClass] && group.groupType == 0) return DKFeedMenuCopyGroup(group, @[]);
+    for (id group in groups) {
+        if (DKFeedMenuIsListGroup(group)) return DKFeedMenuCopyGroup(group, @[]);
     }
     return nil;
 }

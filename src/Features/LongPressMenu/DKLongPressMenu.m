@@ -19,12 +19,19 @@ static NSString *DKEntryID(id entry) {
     return [itemID isKindOfClass:NSString.class] && [itemID length] ? itemID : nil;
 }
 
+// 作品菜单的「分享给」好友横排整行是一个菜单项，自身文案是行尾「更多」按钮的字，目录里按整行命名。
+static NSDictionary *DKCatalogEntry(DKLongPressMenuKind kind, NSDictionary *entry) {
+    NSString *itemID = DKEntryID(entry);
+    if (kind != DKLongPressMenuFeed || ![itemID isEqualToString:@"more_friends"]) return entry;
+    return @{ DKLongPressMenuFieldID: itemID, DKLongPressMenuFieldTitle: @"分享给（好友整行）" };
+}
+
 NSArray<NSDictionary *> *DKLongPressMenuCatalog(DKLongPressMenuKind kind) {
     id stored = [NSUserDefaults.standardUserDefaults objectForKey:DKCatalogKey(kind)];
     if (![stored isKindOfClass:NSArray.class]) return @[];
     NSMutableArray *catalog = [NSMutableArray array];
     for (id entry in stored) {
-        if (DKEntryID(entry)) [catalog addObject:entry];
+        if (DKEntryID(entry)) [catalog addObject:DKCatalogEntry(kind, entry)];
     }
     return catalog;
 }
@@ -70,6 +77,15 @@ NSInteger DKLongPressMenuColumns(DKLongPressMenuKind kind) {
     NSString *key = kind == DKLongPressMenuComment ? DKKeyCommentMenuColumns : DKKeyFeedMenuColumns;
     NSInteger index = DKPrefInteger(key);
     return MIN(4, MAX(1, index + 1));
+}
+
+// 原生分组类型（+[AWELongPressPanelViewGroupModel getGroupModelTypeOfType:]）：0 默认、2 share、6 feedback_control
+// 三类每项一行设置 cell；1 interactive（分享好友横排）、3 share_outside 等其余类型由专属 cell 绘制。
+BOOL DKFeedMenuIsListGroup(id group) {
+    Class cls = NSClassFromString(@"AWELongPressPanelViewGroupModel");
+    if (!cls || ![group isKindOfClass:cls]) return NO;
+    unsigned long long type = ((AWELongPressPanelViewGroupModel *)group).groupType;
+    return type == 0 || type == 2 || type == 6;
 }
 
 id DKFeedMenuCopyGroup(id source, NSArray *items) {
