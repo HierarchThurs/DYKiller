@@ -1286,6 +1286,11 @@
 @interface AWEProfileNavigationPlatformV2ContainerView : UIView
 @end
 
+// 抖音主题管理：+isLightTheme 反映抖音当前深浅色（抖音深色主题不改 UIKit 的 userInterfaceStyle）。
+@interface AWEUIThemeManager : NSObject
++ (BOOL)isLightTheme;
+@end
+
 // 抖音主题色：按抖音主题在深浅两色间取值（抖音深色主题不改 UIKit 的 userInterfaceStyle）；
 // 写进视图的颜色属性后，换肤时由抖音重新取色。
 @interface AWEUIDynamicColor : UIColor
@@ -1554,6 +1559,40 @@
 @interface AWEIMCustomMenuComponent : NSObject
 - (void)p_showMenuWithContext:(AWEIMCustomMenuComponentContext *)context;
 - (void)msg_dismissMenu;
+@end
+
+// 私信消息长按面板（全消息类型共用）：bgView 承载卡片底色，triangleView 为外伸指针，bubbleView 裁切菜单与展开表情面板。
+@interface AWEIMEmojiReplyMenuViewContext : NSObject
+@property (nonatomic, assign) BOOL forceLightStyle;
+@end
+
+@interface AWEIMEmoticonReplyPanelView : UIView
+@property (nonatomic, strong) UICollectionView *collectionView;
+@property (nonatomic, strong) UIView *gradientView;
+@end
+
+@interface AWEIMEmoticonReplyPanelCollectionViewCell : UICollectionViewCell
+@property (nonatomic, strong) UIImageView *iconView;
+- (void)configWithViewModel:(id)viewModel;
+@end
+
+// 长按面板操作项：图标先写本地主题图，再写按 forceLightStyle 取的服务端图（light/darkImageURL）。
+@interface AWEIMEmojiReplyMenuViewCell : UICollectionViewCell
+@property (nonatomic, strong) UIImageView *imageView;
+@property (nonatomic, strong) UILabel *textLabel;
+- (void)configWithMenuItem:(AWEIMCustomMenuModel *)menuItem forceLightStyle:(BOOL)forceLightStyle useDimmedSelectionStyle:(BOOL)useDimmedSelectionStyle;
+@end
+
+@interface AWEIMEmojiReplyMenuView : UIView
+@property (nonatomic, strong) UIView *contentView;
+@property (nonatomic, strong) UIView *bubbleView;
+@property (nonatomic, strong) UIView *bgView;
+@property (nonatomic, strong) UIView *triangleView;
+@property (nonatomic, strong) AWEIMEmoticonReplyPanelView *emoticonPanelView;
+@property (nonatomic, strong) AWEIMEmojiReplyMenuViewContext *context;
+- (void)p_showMenuWithContext:(AWEIMEmojiReplyMenuViewContext *)context isNormal:(BOOL)isNormal;
+- (void)addEmoticonPanelView;
+- (void)emoticonPanelViewShow:(BOOL)show animated:(BOOL)animated;
 @end
 
 // 表情面板长按预览：按钮行在 container 底部，各操作按钮叠放、按需显示。
