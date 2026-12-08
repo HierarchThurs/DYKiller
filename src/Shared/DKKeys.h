@@ -132,6 +132,8 @@ static NSString *const DKKeyMusicScale             = @"DYKillerMusicScale";
 static NSString *const DKKeyInteractionDisplay    = @"DYKillerInteractionDisplay";
 static NSString *const DKKeyAvatarDisplay         = @"DYKillerAvatarDisplay";
 static NSString *const DKKeyMusicDisplay          = @"DYKillerMusicDisplay";
+// 头像外轮廓（直播、限时日常、头像装扮等抖音按外环优先级仲裁的装饰）：0 显示 / 1 隐藏（点击行为不变）/ 2 移除（按无外环处理）。
+static NSString *const DKKeyAvatarRingDisplay     = @"DYKillerAvatarRingDisplay";
 // 头像下方关注入口：0 显示 / 1 隐藏（仍可点击）/ 2 移除（与已关注作者时一致）。
 static NSString *const DKKeyFollowButtonDisplay   = @"DYKillerFollowButtonDisplayMode";
 // 互动区域上移：0–100 pt，默认 0（抖音原位）；头像、互动按钮、音乐整体上移。

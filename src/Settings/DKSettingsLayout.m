@@ -316,6 +316,7 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 DKSection(@"显示方式", @[
                     DKRow(DKKeyInteractionDisplay, @"ic_module_outlined_20"),
                     DKRow(DKKeyAvatarDisplay, @"ic_user_outlined_20"),
+                    DKRow(DKKeyAvatarRingDisplay, @"ic_personcircleclean_outlined_20"),
                     DKRow(DKKeyMusicDisplay, @"ic_quaver_outlined_20"),
                     DKRow(DKKeyFollowButtonDisplay, @"ic_userplus_outlined_20"),
                 ]),
@@ -753,6 +754,7 @@ NSArray<DKSettingsBlocker *> *DKSettingsLayoutBlockers(NSString *key) {
             DKKeyTabTitleMall: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_mall"]),
             DKKeyTabTitleNotification: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_notification"]),
             DKKeyTabTitleProfile: DKTitleBlockers([DKKeyBottomBarHidePrefix stringByAppendingString:@"homepage_profile"]),
+            DKKeyAvatarRingDisplay: @[ DKBlockEqual(DKKeyAvatarDisplay, 2, @"头像已移除") ],
             DKKeyChatTopOnlinePosition: @[ DKBlockOn(DKKeyChatRemoveOnline, @"在线状态已在「消息页精简」中移除") ],
             DKKeyChatGroupZoneNoAutoExpand: @[ DKBlockOn(DKKeyChatRemoveMenu, @"群功能栏已在「移除菜单按钮」中移除") ],
             DKKeyDanmakuFixedColor: @[ DKBlockNotEqual(DKKeyDanmakuColorMode, 0, @"当前颜色模式不是「固定颜色」") ],
