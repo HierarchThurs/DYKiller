@@ -106,11 +106,12 @@ void DKTabBarCollapseDetach(void) {
 %group DKTabBarCollapseHooks
 
 // 收缩后只有圆键接收触摸，其余位置交给底栏下方的内容。圆键可能在 UITabBar 之外，直接问它。
+// 抖音隐藏底栏（如清屏）时按 UIView 默认规则不接收触摸，避免看不见的圆键挡住下方按钮。
 %hook AWENormalModeTabBar
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *circle = DKGlassTabBarCollapsedHitView();
-    if (!circle) return %orig;
+    if (!circle || self.isHidden || self.alpha <= 0.01 || !self.userInteractionEnabled) return %orig;
     return [circle hitTest:[self convertPoint:point toView:circle] withEvent:event];
 }
 
