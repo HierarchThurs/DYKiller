@@ -71,30 +71,48 @@ static CGFloat DKProfileBottomExtra(void) {
 @interface DKProfilePublishRow : UIView
 @property (nonatomic, strong) UILabel *label;
 @property (nonatomic, strong) UIImageView *icon;
+@property (nonatomic, copy) NSString *symbolName;
+@property (nonatomic) CGFloat iconPointSize;
+@property (nonatomic) UIImageSymbolWeight iconWeight;
 - (instancetype)initWithSymbol:(NSString *)symbol;
+- (void)applyIconPointSize:(CGFloat)pointSize weight:(UIImageSymbolWeight)weight;
 - (void)arrangeWithTextInset:(CGFloat)inset;
+- (void)arrangeWithIconSize:(CGSize)iconSize textInset:(CGFloat)inset;
 @end
 
 @implementation DKProfilePublishRow
 - (instancetype)initWithSymbol:(NSString *)symbol {
     if ((self = [super initWithFrame:CGRectZero])) {
         self.userInteractionEnabled = NO;
+        _symbolName = [symbol copy];
         _label = [UILabel new];
         _label.font = DKProfileFont();
         _label.numberOfLines = 0;
         _label.lineBreakMode = NSLineBreakByWordWrapping;
-        _icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol
-            withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:_label.font.pointSize
-                weight:UIImageSymbolWeightRegular]]];
+        _icon = [UIImageView new];
         _icon.contentMode = UIViewContentModeScaleAspectFit;
+        [self applyIconPointSize:_label.font.pointSize weight:UIImageSymbolWeightRegular];
         [self addSubview:_label];
         [self addSubview:_icon];
     }
     return self;
 }
+- (void)applyIconPointSize:(CGFloat)pointSize weight:(UIImageSymbolWeight)weight {
+    if (pointSize <= 0) return;
+    if (self.icon.image && fabs(self.iconPointSize - pointSize) <= 0.1 && self.iconWeight == weight) return;
+    self.iconPointSize = pointSize;
+    self.iconWeight = weight;
+    self.icon.image = [UIImage systemImageNamed:self.symbolName
+        withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:pointSize weight:weight]];
+}
 - (void)arrangeWithTextInset:(CGFloat)inset {
     CGFloat edge = self.label.font.lineHeight;
     self.icon.frame = CGRectMake(0, 0, edge, edge);
+    self.label.frame = CGRectMake(inset, 0, MAX(0, self.bounds.size.width - inset), self.bounds.size.height);
+}
+- (void)arrangeWithIconSize:(CGSize)iconSize textInset:(CGFloat)inset {
+    CGFloat iconY = MAX(0, (self.bounds.size.height - iconSize.height) * 0.5);
+    self.icon.frame = CGRectMake(0, iconY, iconSize.width, iconSize.height);
     self.label.frame = CGRectMake(inset, 0, MAX(0, self.bounds.size.width - inset), self.bounds.size.height);
 }
 @end
@@ -166,6 +184,14 @@ static void DKProfileCoverApply(AWEUserWorkCollectionViewComponentCell *cell) {
     NSString *time = DKPrefBool(DKKeyProfilePublishTime) ? DKProfileTime(model) : nil;
     NSString *location = DKProfileLocation(model);
     UIFont *font = DKProfileFont();
+    // 三列封面的图标框与符号尺寸跟随原生点赞图标，字重取 Bold 以对齐描边粗细。
+    CGSize iconSize = iconRect.size;
+    if (iconSize.width <= 0 || iconSize.height <= 0) {
+        CGFloat fallback = font.lineHeight;
+        iconSize = CGSizeMake(fallback, fallback);
+    }
+    CGFloat symbolPointSize = MIN(iconSize.width, iconSize.height) * 0.8125;
+    CGFloat minRowHeight = MAX(ceil(font.lineHeight), iconSize.height);
     CGFloat gap = font.lineHeight * 0.25;
     UIFont *timeFont = font;
     if ([time sizeWithAttributes:@{NSFontAttributeName:font}].width > textWidth) {
@@ -183,11 +209,11 @@ static void DKProfileCoverApply(AWEUserWorkCollectionViewComponentCell *cell) {
     rows.time.label.numberOfLines = 1;
     rows.location.label.text = location;
     rows.location.label.font = font;
-    CGFloat timeHeight = time.length ? ceil(font.lineHeight) : 0;
+    CGFloat timeHeight = time.length ? minRowHeight : 0;
     CGFloat available = MAX(0, CGRectGetMinY(iconRect) - gap * 2 - timeHeight);
-    CGFloat locationHeight = DKProfileTextHeight(location, textWidth, font);
+    CGFloat locationTextHeight = DKProfileTextHeight(location, textWidth, font);
     // 极长地区仍完整展示，按封面剩余高度寻找可容纳的字号。
-    if (locationHeight > available && available > 0) {
+    if (locationTextHeight > available && available > 0) {
         CGFloat low = 1, high = font.pointSize;
         for (NSUInteger i = 0; i < 10; i++) {
             CGFloat size = (low + high) / 2;
@@ -195,15 +221,20 @@ static void DKProfileCoverApply(AWEUserWorkCollectionViewComponentCell *cell) {
             else high = size;
         }
         rows.location.label.font = [font fontWithSize:low];
-        locationHeight = DKProfileTextHeight(location, textWidth, rows.location.label.font);
+        locationTextHeight = DKProfileTextHeight(location, textWidth, rows.location.label.font);
     }
+    CGFloat locationHeight = location.length
+        ? MAX(locationTextHeight, available > 0 ? MIN(minRowHeight, available) : minRowHeight)
+        : 0;
     CGFloat between = timeHeight && locationHeight ? gap : 0;
     CGFloat height = timeHeight + locationHeight + between;
     rows.frame = CGRectMake(iconRect.origin.x, CGRectGetMinY(iconRect) - gap - height, width, height);
     rows.location.frame = CGRectMake(0, 0, width, locationHeight);
     rows.time.frame = CGRectMake(0, locationHeight + between, width, timeHeight);
-    [rows.location arrangeWithTextInset:inset];
-    [rows.time arrangeWithTextInset:inset];
+    [rows.location applyIconPointSize:symbolPointSize weight:UIImageSymbolWeightBold];
+    [rows.time applyIconPointSize:symbolPointSize weight:UIImageSymbolWeightBold];
+    [rows.location arrangeWithIconSize:iconSize textInset:inset];
+    [rows.time arrangeWithIconSize:iconSize textInset:inset];
     rows.location.hidden = !location.length;
     rows.time.hidden = !time.length;
 }
