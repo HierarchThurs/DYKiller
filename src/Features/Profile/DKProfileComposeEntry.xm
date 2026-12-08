@@ -30,10 +30,7 @@
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
     if (!self) return nil;
-    UIColor *ink = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        return traits.userInterfaceStyle == UIUserInterfaceStyleDark ? [UIColor colorWithWhite:1.0 alpha:0.9]
-            : [UIColor colorWithRed:22.0/255.0 green:24.0/255.0 blue:35.0/255.0 alpha:1.0];
-    }];
+    UIColor *ink = DKProfileEntryInkColor();
     _gear = [UIImageView new];
     _gear.contentMode = UIViewContentModeScaleAspectFit;
     _gear.tintColor = ink;

@@ -1,5 +1,4 @@
-// DKProfileTopEntry.xm — 个人主页顶栏的 DYKiller 齿轮入口：按原生导航容器的左右可见控件摆放并接管命中。
-// 入口镜像原生侧栏入口的圆底与图标几何，主题或透明度变化时重新同步。
+// DKProfileTopEntry.xm — 个人主页顶栏的 DYKiller 齿轮入口：放在原生侧栏菜单按钮左侧，镜像其圆底与明暗图标，跟随吸顶与主题同步。
 
 #import "DouyinHeaders.h"
 #import "DKProfileSettingsEntry.h"
@@ -31,7 +30,7 @@
     [self addSubview:_lightGear];
     _darkGear = [UIImageView new];
     _darkGear.contentMode = UIViewContentModeScaleAspectFit;
-    _darkGear.tintColor = [UIColor colorWithRed:22.0/255.0 green:24.0/255.0 blue:35.0/255.0 alpha:1.0];
+    _darkGear.tintColor = DKProfileEntryInkColor();
     [self addSubview:_darkGear];
     DKProfileEntryConfigureButton(self);
     return self;
@@ -44,6 +43,8 @@
 
 static char kDKProfileTopEntryButtonKey;
 static NSMapTable<UIView *, AWEProfileNavigationBaseComponent *> *gDKProfileTopEntryComponents;
+// 新版顶栏平台的侧栏菜单条目（弱引用），只在主线程读写。
+static NSHashTable<AWEProfileNavMoreFuncItemController *> *gDKProfileTopEntryMenus;
 static const CGFloat kDKProfileTopEntryGap = 12.0;
 
 static BOOL DKProfileTopEntryIsMine(AWEProfileNavigationBaseComponent *component) {
@@ -63,6 +64,16 @@ static void DKProfileTopEntryRemove(UIView *container) {
     objc_setAssociatedObject(container, &kDKProfileTopEntryButtonKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+// 侧栏菜单按钮是含 AWELeftSideBarEntranceView 的 UIButton，返回其中的入口视图。
+static UIView *DKProfileTopEntryMenuEntrance(UIView *view) {
+    if (![view isKindOfClass:UIButton.class]) return nil;
+    Class entranceClass = objc_getClass("AWELeftSideBarEntranceView");
+    for (UIView *child in view.subviews) {
+        if ([child isKindOfClass:entranceClass]) return child;
+    }
+    return nil;
+}
+
 static NSArray<UIImageView *> *DKProfileTopEntryMenuIcons(UIView *entrance) {
     NSMutableArray<UIImageView *> *icons = [NSMutableArray arrayWithCapacity:2];
     for (UIView *view in entrance.subviews) {
@@ -80,31 +91,12 @@ static void DKProfileTopEntryMirrorIcon(UIImageView *gear, UIImageView *source, 
     gear.alpha = source.alpha * source.superview.alpha;
 }
 
-static BOOL DKProfileTopEntryPlace(UIView *container, AWEProfileNavigationBaseComponent *component) {
-    Class entranceClass = objc_getClass("AWELeftSideBarEntranceView");
-    UIView *menu = nil;
-    UIView *entrance = nil;
-    CGFloat rightEdge = CGRectGetMaxX(container.bounds);
-    for (UIView *view in component.currentRightShowViews) {
-        if (!DKProfileTopEntryIsVisible(view, container)) continue;
-        rightEdge = MIN(rightEdge, CGRectGetMinX(view.frame));
-        if (![view isKindOfClass:UIButton.class]) continue;
-        for (UIView *child in view.subviews) {
-            if (![child isKindOfClass:entranceClass]) continue;
-            menu = view;
-            entrance = child;
-            break;
-        }
-    }
-    if (!menu) return NO;
-
-    CGFloat leftEdge = CGRectGetMinX(container.bounds);
-    for (UIView *view in component.currentLeftShowViews) {
-        if (DKProfileTopEntryIsVisible(view, container)) leftEdge = MAX(leftEdge, CGRectGetMaxX(view.frame));
-    }
+// 在菜单所在容器的 [leftEdge, rightEdge] 区间右端放入口，镜像菜单的圆底与明暗双图标；放不下或缺样式源时返回 nil。
+static DKProfileTopEntryButton *DKProfileTopEntryMirror(DKProfileTopEntryButton *button, UIView *menu, UIView *entrance,
+                                                        CGFloat leftEdge, CGFloat rightEdge) {
     CGRect frame = menu.frame;
     frame.origin.x = rightEdge - kDKProfileTopEntryGap - CGRectGetWidth(frame);
-    if (CGRectGetMinX(frame) < leftEdge + kDKProfileTopEntryGap) return NO;
+    if (CGRectGetMinX(frame) < leftEdge + kDKProfileTopEntryGap) return nil;
 
     UIView *disc = nil;
     for (UIView *view in menu.subviews) {
@@ -114,14 +106,10 @@ static BOOL DKProfileTopEntryPlace(UIView *container, AWEProfileNavigationBaseCo
         }
     }
     NSArray<UIImageView *> *icons = DKProfileTopEntryMenuIcons(entrance);
-    if (!disc || icons.count != 2) return NO;
+    if (!disc || icons.count != 2) return nil;
 
-    DKProfileTopEntryButton *button = objc_getAssociatedObject(container, &kDKProfileTopEntryButtonKey);
-    if (!button) {
-        button = [[DKProfileTopEntryButton alloc] initWithFrame:frame];
-        objc_setAssociatedObject(container, &kDKProfileTopEntryButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [container addSubview:button];
-    }
+    if (!button) button = [[DKProfileTopEntryButton alloc] initWithFrame:frame];
+    if (button.superview != menu.superview) [menu.superview addSubview:button];
     button.frame = frame;
     button.alpha = menu.alpha;
     button.accessibilityLabel = DKProfileEntryTitle();
@@ -132,6 +120,33 @@ static BOOL DKProfileTopEntryPlace(UIView *container, AWEProfileNavigationBaseCo
     button.disc.alpha = disc.alpha;
     DKProfileTopEntryMirrorIcon(button.lightGear, icons[0], menu);
     DKProfileTopEntryMirrorIcon(button.darkGear, icons[1], menu);
+    return button;
+}
+
+#pragma mark - 旧版顶栏
+
+static BOOL DKProfileTopEntryPlace(UIView *container, AWEProfileNavigationBaseComponent *component) {
+    UIView *menu = nil;
+    UIView *entrance = nil;
+    CGFloat rightEdge = CGRectGetMaxX(container.bounds);
+    for (UIView *view in component.currentRightShowViews) {
+        if (!DKProfileTopEntryIsVisible(view, container)) continue;
+        rightEdge = MIN(rightEdge, CGRectGetMinX(view.frame));
+        UIView *found = DKProfileTopEntryMenuEntrance(view);
+        if (!found) continue;
+        menu = view;
+        entrance = found;
+    }
+    if (!menu) return NO;
+
+    CGFloat leftEdge = CGRectGetMinX(container.bounds);
+    for (UIView *view in component.currentLeftShowViews) {
+        if (DKProfileTopEntryIsVisible(view, container)) leftEdge = MAX(leftEdge, CGRectGetMaxX(view.frame));
+    }
+    DKProfileTopEntryButton *button = DKProfileTopEntryMirror(objc_getAssociatedObject(container, &kDKProfileTopEntryButtonKey),
+                                                              menu, entrance, leftEdge, rightEdge);
+    if (!button) return NO;
+    objc_setAssociatedObject(container, &kDKProfileTopEntryButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return YES;
 }
 
@@ -147,10 +162,6 @@ UIView *DKProfileTopEntryHit(UIView *container, CGPoint point, UIEvent *event) {
     if (!DKProfileEntryInTopBar() || button.superview != container || container.hidden || container.alpha <= 0.01
         || !container.userInteractionEnabled || !CGRectContainsPoint(container.bounds, point)) return nil;
     return [button hitTest:[button convertPoint:point fromView:container] withEvent:event];
-}
-
-void DKProfileTopEntryRefresh(void) {
-    for (UIView *container in gDKProfileTopEntryComponents.keyEnumerator.allObjects) DKProfileTopEntryLayout(container);
 }
 
 static void DKProfileTopEntrySync(AWEProfileNavigationBaseComponent *component) {
@@ -170,9 +181,50 @@ static void DKProfileTopEntrySync(AWEProfileNavigationBaseComponent *component) 
     DKProfileTopEntryLayout(container);
 }
 
+#pragma mark - 新版顶栏平台
+
+// 侧栏菜单直接作为条目挂进普通或吸顶容器，吸顶切换时菜单按钮整体迁移；入口与菜单按钮关联，
+// 随它进入当前容器，并避让同容器内的其它可见条目（中线右侧算右侧条目，左侧算左侧条目）。
+// 容器空白处的触摸穿透到下层，子视图照常命中，入口不需要接管命中。
+static void DKProfileTopEntrySyncPlatformMenu(AWEProfileNavMoreFuncItemController *controller) {
+    if (!NSThread.isMainThread || ![controller respondsToSelector:@selector(moreFuncItemView)]) return;
+    UIButton *menu = controller.moreFuncItemView;
+    if (![menu isKindOfClass:UIButton.class]) return;
+    [gDKProfileTopEntryMenus addObject:controller];
+    UIView *container = menu.superview;
+    UIView *entrance = DKProfileTopEntryMenuEntrance(menu);
+    DKProfileTopEntryButton *button = objc_getAssociatedObject(menu, &kDKProfileTopEntryButtonKey);
+    DKProfileTopEntryButton *placed = nil;
+    if (DKProfileEntryInTopBar() && entrance
+        && [container isKindOfClass:objc_getClass("AWEProfileNavigationPlatformV2ContainerView")]
+        && [controller isCurrentUser] && DKProfileTopEntryIsVisible(menu, container)) {
+        CGFloat middle = CGRectGetMidX(container.bounds);
+        CGFloat leftEdge = CGRectGetMinX(container.bounds);
+        CGFloat rightEdge = CGRectGetMinX(menu.frame);
+        for (UIView *view in container.subviews) {
+            if (view == menu || view == button || !DKProfileTopEntryIsVisible(view, container)) continue;
+            if (CGRectGetMidX(view.frame) > middle) rightEdge = MIN(rightEdge, CGRectGetMinX(view.frame));
+            else leftEdge = MAX(leftEdge, CGRectGetMaxX(view.frame));
+        }
+        placed = DKProfileTopEntryMirror(button, menu, entrance, leftEdge, rightEdge);
+    }
+    if (!placed) [button removeFromSuperview];
+    if (placed != button) objc_setAssociatedObject(menu, &kDKProfileTopEntryButtonKey, placed, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+#pragma mark - 刷新
+
+void DKProfileTopEntryRefresh(void) {
+    for (UIView *container in gDKProfileTopEntryComponents.keyEnumerator.allObjects) DKProfileTopEntryLayout(container);
+    for (AWEProfileNavMoreFuncItemController *controller in gDKProfileTopEntryMenus.allObjects) {
+        DKProfileTopEntrySyncPlatformMenu(controller);
+    }
+}
+
 static void DKProfileTopEntrySyncMenu(AWEProfileNavMoreFuncItemController *controller) {
     id component = [controller respondsToSelector:@selector(delegate)] ? controller.delegate : nil;
     if ([component isKindOfClass:%c(AWEProfileNavigationBaseComponent)]) DKProfileTopEntrySync(component);
+    else DKProfileTopEntrySyncPlatformMenu(controller);
 }
 
 %hook AWEProfileNavigationBaseComponent
@@ -221,22 +273,50 @@ static void DKProfileTopEntrySyncMenu(AWEProfileNavMoreFuncItemController *contr
 %end
 %end
 
-static BOOL DKProfileTopEntryMenuHasStateMethod(Class cls, SEL selector) {
+// 吸顶切换：菜单按钮迁入当前容器后应用外观。布局变化：协调器把条目挂好并定位后同步其中的侧栏菜单。
+%group DKProfileTopEntryPlatformHooks
+%hook AWEProfileNavMoreFuncItemController
+- (void)applyItemDisplayMode:(unsigned long long)mode {
+    %orig;
+    DKProfileTopEntrySyncPlatformMenu(self);
+}
+%end
+
+%hook AWEProfileNavigationPlatformV2ContainerCoordinator
+- (void)applyItemLayouts:(NSArray *)itemLayouts {
+    %orig;
+    for (id source in self.itemSourceByNavigationType.allValues) {
+        if ([source isKindOfClass:%c(AWEProfileNavMoreFuncItemController)]) DKProfileTopEntrySyncPlatformMenu(source);
+    }
+}
+%end
+%end
+
+static BOOL DKProfileTopEntryHasVoidMethod(Class cls, SEL selector, const char *argument) {
     Method method = class_getInstanceMethod(cls, selector);
     if (!method || method_getNumberOfArguments(method) != 3) return NO;
-    char result[8], argument[8];
+    char result[8], encoding[8];
     method_getReturnType(method, result, sizeof(result));
-    method_getArgumentType(method, 2, argument, sizeof(argument));
-    return strcmp(result, @encode(void)) == 0 && strcmp(argument, @encode(BOOL)) == 0;
+    method_getArgumentType(method, 2, encoding, sizeof(encoding));
+    return strcmp(result, @encode(void)) == 0 && strcmp(encoding, argument) == 0;
 }
 
 %ctor {
     gDKProfileTopEntryComponents = [NSMapTable weakToWeakObjectsMapTable];
+    gDKProfileTopEntryMenus = [NSHashTable weakObjectsHashTable];
     %init;
     Class menuClass = %c(AWEProfileNavMoreFuncItemController);
-    if (DKProfileTopEntryMenuHasStateMethod(menuClass, @selector(onNavigationStickToTop:))
-        && DKProfileTopEntryMenuHasStateMethod(menuClass, @selector(onThemeChange:))
-        && DKProfileTopEntryMenuHasStateMethod(menuClass, @selector(navigationThemeDidChangeWithIsLightTheme:))) {
+    if (DKProfileTopEntryHasVoidMethod(menuClass, @selector(onNavigationStickToTop:), @encode(BOOL))
+        && DKProfileTopEntryHasVoidMethod(menuClass, @selector(onThemeChange:), @encode(BOOL))
+        && DKProfileTopEntryHasVoidMethod(menuClass, @selector(navigationThemeDidChangeWithIsLightTheme:), @encode(BOOL))) {
         %init(DKProfileTopEntryMenuHooks);
+    }
+    Class coordinatorClass = %c(AWEProfileNavigationPlatformV2ContainerCoordinator);
+    if (DKProfileTopEntryHasVoidMethod(menuClass, @selector(applyItemDisplayMode:), @encode(unsigned long long))
+        && [menuClass instancesRespondToSelector:@selector(moreFuncItemView)]
+        && [menuClass instancesRespondToSelector:@selector(isCurrentUser)]
+        && DKProfileTopEntryHasVoidMethod(coordinatorClass, @selector(applyItemLayouts:), @encode(id))
+        && [coordinatorClass instancesRespondToSelector:@selector(itemSourceByNavigationType)]) {
+        %init(DKProfileTopEntryPlatformHooks);
     }
 }

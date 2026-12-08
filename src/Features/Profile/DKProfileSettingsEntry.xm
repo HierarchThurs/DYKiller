@@ -130,6 +130,18 @@ UIImage *DKProfileEntryGearImage(CGSize size) {
     return image;
 }
 
+// 与原生功能区文字同色：浅色 #161823，深色白 0.9。抖音深色主题不改 UIKit 外观，取色交给抖音主题色。
+UIColor *DKProfileEntryInkColor(void) {
+    static UIColor *ink;
+    if (!ink) {
+        UIColor *light = [UIColor colorWithRed:22.0/255.0 green:24.0/255.0 blue:35.0/255.0 alpha:1.0];
+        Class dynamic = objc_getClass("AWEUIDynamicColor");
+        ink = [dynamic respondsToSelector:@selector(afd_dynamicColorWithDarkColor:lightColor:)]
+            ? [dynamic afd_dynamicColorWithDarkColor:[UIColor colorWithWhite:1.0 alpha:0.9] lightColor:light] : light;
+    }
+    return ink;
+}
+
 static void DKEntryApplyIcon(UIView *cardView) {
     UIImageView *imageView = [cardView respondsToSelector:@selector(imageView)] ? [(AWEProfileExtensionAreaVajraStyleCardView *)cardView imageView] : nil;
     if (![imageView isKindOfClass:UIImageView.class]) return;

@@ -12,6 +12,7 @@ BOOL DKProfileEntryInServiceArea(void);
 BOOL DKProfileEntryInTopBar(void);
 NSString *DKProfileEntryTitle(void);
 UIImage *DKProfileEntryGearImage(CGSize size);
+UIColor *DKProfileEntryInkColor(void);
 void DKProfileEntryConfigureButton(UIButton *button);
 
 void DKProfileComposeEntryRefresh(void);
