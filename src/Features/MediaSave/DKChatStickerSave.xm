@@ -15,21 +15,34 @@ static const unsigned long long kDKChatAddType = 4;
 static const unsigned long long kDKChatShareType = 3;
 static const unsigned long long kDKChatSaveType = 7790;
 
-// 菜单图标：系统下载符号渲染成明暗两张 PNG，按文件地址交给菜单。
+// 菜单图标：优先使用抖音 IconSvgBundle 实心下载图标（24×24），与原生菜单视觉一致；缺失时退回系统符号。
 static NSString *DKChatIconURL(BOOL dark) {
     NSString *dir = [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"DYKillerMediaSave"];
-    NSString *path = [dir stringByAppendingPathComponent:dark ? @"menu-save-dark.png" : @"menu-save-light.png"];
+    NSString *path = [dir stringByAppendingPathComponent:dark ? @"menu-save-filled-dark.png" : @"menu-save-filled-light.png"];
     if (![NSFileManager.defaultManager fileExistsAtPath:path]) {
         [NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
-        UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightRegular];
-        UIImage *symbol = [[UIImage systemImageNamed:@"square.and.arrow.down" withConfiguration:config]
-                           imageWithTintColor:dark ? UIColor.whiteColor : UIColor.blackColor renderingMode:UIImageRenderingModeAlwaysOriginal];
+        UIColor *tint = dark
+            ? [UIColor colorWithWhite:1.0 alpha:0.9]
+            : [UIColor colorWithRed:0x16 / 255.0 green:0x18 / 255.0 blue:0x23 / 255.0 alpha:1.0];
+        CGSize size = CGSizeMake(24.0, 24.0);
+        UIImage *icon = nil;
+        if ([UIImage respondsToSelector:@selector(svg_userProfileImageWithName:size:color:)]) {
+            UIImage *svg = [UIImage svg_userProfileImageWithName:@"ic_boxarrowdown_filled" size:size color:tint];
+            if (svg) icon = [svg imageWithTintColor:tint renderingMode:UIImageRenderingModeAlwaysOriginal];
+        }
+        if (!icon) {
+            UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:19.0 weight:UIImageSymbolWeightSemibold];
+            icon = [[UIImage systemImageNamed:@"square.and.arrow.down.fill" withConfiguration:config]
+                    imageWithTintColor:tint renderingMode:UIImageRenderingModeAlwaysOriginal];
+        }
         UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
-        format.scale = 3;
-        CGSize size = CGSizeMake(28, 28);
-        UIImage *image = [[[UIGraphicsImageRenderer alloc] initWithSize:size format:format] imageWithActions:^(UIGraphicsImageRendererContext *context) {
-            CGSize s = symbol.size;
-            [symbol drawInRect:CGRectMake((size.width - s.width) / 2, (size.height - s.height) / 2, s.width, s.height)];
+        format.scale = 3.0;
+        UIImage *image = [[[UIGraphicsImageRenderer alloc] initWithSize:size format:format] imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+            CGSize s = icon.size;
+            CGFloat scale = (s.width > 0.0 && s.height > 0.0) ? MIN(size.width / s.width, size.height / s.height) : 1.0;
+            CGSize drawSize = CGSizeMake(s.width * scale, s.height * scale);
+            [icon drawInRect:CGRectMake((size.width - drawSize.width) * 0.5, (size.height - drawSize.height) * 0.5,
+                                        drawSize.width, drawSize.height)];
         }];
         [UIImagePNGRepresentation(image) writeToFile:path atomically:YES];
     }
@@ -58,7 +71,7 @@ static NSArray *DKChatMenuWithSave(AWEIMCustomMenuComponent *component, NSArray 
     AWEIMCustomMenuModel *reference = addIndex != NSNotFound ? items[addIndex] : items.firstObject;
 
     AWEIMCustomMenuModel *save = [menuClass new];
-    save.title = @"保存表情包";
+    save.title = @"保存表情";
     save.trackerName = kDKChatSaveTracker;
     save.type = kDKChatSaveType;
     save.imageName = DKMediaValue(reference, @"imageName");
