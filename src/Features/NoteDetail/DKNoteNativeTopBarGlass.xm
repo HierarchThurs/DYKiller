@@ -10,6 +10,7 @@
 #import <objc/runtime.h>
 
 @interface DKNoteNativeTopBar : UIView @end
+@interface DKNoteAuthorContainer : UIView @end
 
 @interface DKNoteRelationButton : UIButton
 @property (nonatomic, strong) id relationItem;
@@ -446,7 +447,8 @@ static void DKNoteApplyNativeGlass(UIView *bar, DKNoteNativeGlassState *state, D
     DKNoteSetContentOverflow(bar, YES);
     [store end];
     DKNoteSyncListHeader(bar, state, segmented);
-    DKNoteSetSegmentedOverflow(bar, segmented);
+    // 列表吸顶（多分页分段态、单分页标题态）后正文钉在顶栏下，淡出正文并让列表透到顶栏下。
+    DKNoteSetSegmentedOverflow(bar, segmented || DKNoteSingleTabCollapsed(bar));
     state.syncing = NO;
 }
 
@@ -464,7 +466,14 @@ API_AVAILABLE(ios(26.0))
 static void DKNoteSyncNativeTopBar(UIView *bar) {
     DKNoteNativeGlassState *state = DKNoteNativeState(bar);
     if (state.syncing) return;
-    DKNoteNativeParts *parts = DKNoteGlassEnabled() ? DKNoteReadNativeParts(bar, state.glassContainer) : nil;
+    BOOL enabled = DKNoteGlassEnabled();
+    if (enabled) {
+        // 栏的布局回调先于子树执行，子视图此刻仍是上一轮或初始 frame；读取几何前先排好整棵子树。
+        state.syncing = YES;
+        [bar.subviews makeObjectsPerformSelector:@selector(layoutIfNeeded)];
+        state.syncing = NO;
+    }
+    DKNoteNativeParts *parts = enabled ? DKNoteReadNativeParts(bar, state.glassContainer) : nil;
     if (!parts) {
         if (!state) return;
         [UIView performWithoutAnimation:^{
@@ -478,6 +487,7 @@ static void DKNoteSyncNativeTopBar(UIView *bar) {
             DKNoteSetContentOverflow(bar, NO);
             objc_setAssociatedObject(bar, &kDKNoteNativeGlassStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }];
+        DKNoteResetSingleTab(bar);
         return;
     }
     if (!state) {
@@ -504,6 +514,10 @@ static void DKNoteSyncNativeTopBar(UIView *bar) {
         }
     }
     DKNoteApplyNativeGlass(bar, state, parts, middle, changed && inherited);
+}
+
+UILabel *DKNoteNativeTitleLabel(UIView *bar) {
+    return DKNoteNativeState(bar).parts.title;
 }
 
 void DKNoteRefreshNativeTopBars(void) {
@@ -535,6 +549,21 @@ void DKNoteRefreshNativeTopBars(void) {
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
     UIView *result = %orig;
     return result && NSThread.isMainThread ? DKNoteGlassTargetAtPoint(self, point) ?: result : result;
+}
+%end
+%end
+
+%group DKNoteAuthorLayoutHooks
+%hook DKNoteAuthorContainer
+// 作者区在栏布局之后的独立布局轮里才排定头像、昵称与关注，排定后重新同步所属顶栏。
+- (void)layoutSubviews {
+    %orig;
+    if (!NSThread.isMainThread) return;
+    if (@available(iOS 26.0, *)) {
+        UIView *bar = DKNoteNativeBarForView(self);
+        DKNoteNativeGlassState *state = DKNoteNativeState(bar);
+        if (state && !state.syncing) DKNoteSyncNativeTopBar(bar);
+    }
 }
 %end
 %end
@@ -576,5 +605,7 @@ void DKNoteRefreshNativeTopBars(void) {
     gDKNoteNativeTopBars = [NSHashTable weakObjectsHashTable];
     %init(DKNoteNativeTopBarHooks, DKNoteNativeTopBar=gDKNoteNativeTopBarClass);
     DKNoteInstallSegmentedOverflowHooks();
+    DKNoteInstallSingleTabHooks(gDKNoteNativeTopBarClass);
+    if (gDKNoteAuthorClass) %init(DKNoteAuthorLayoutHooks, DKNoteAuthorContainer=gDKNoteAuthorClass);
     if (gDKNoteRelationClass) %init(DKNoteRelationButtonHooks, DKNoteRelationButton=gDKNoteRelationClass);
 }

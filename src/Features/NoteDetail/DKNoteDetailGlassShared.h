@@ -26,6 +26,11 @@ void DKNoteSetContentOverflow(UIView *bar, BOOL overflow);
 void DKNoteRefreshNativeTopBars(void);
 void DKNoteSetSegmentedOverflow(UIView *bar, BOOL enabled);
 void DKNoteInstallSegmentedOverflowHooks(void);
+// 原生顶栏最近一次同步读到的标题态标签；未同步过返回 nil。
+UILabel *DKNoteNativeTitleLabel(UIView *bar);
+BOOL DKNoteSingleTabCollapsed(UIView *bar);
+void DKNoteResetSingleTab(UIView *bar);
+void DKNoteInstallSingleTabHooks(Class barClass);
 
 #ifdef __cplusplus
 }
