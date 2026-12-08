@@ -35,6 +35,10 @@ static void DKClearFeedNowPlaying(void) {
         if ([manager respondsToSelector:@selector(clearNowPlayingInfo)]) [manager clearNowPlayingInfo];
     }
     gDKClearingFeedNowPlaying = NO;
+
+    AWENowPlayingInfoCenter *center = [%c(AWENowPlayingInfoCenter) defaultCenter];
+    AWEPlayVideoForegroundRemoteControlManager *foreground = [%c(AWEPlayVideoForegroundRemoteControlManager) sharedInstance];
+    if (foreground && center.playingPlayer == foreground) [center resignPlayingPlayer:foreground];
 }
 
 %group DKFeedNowPlayingManager
@@ -54,14 +58,23 @@ static void DKClearFeedNowPlaying(void) {
 %end
 %end
 
+// 中心登记后再清空信息与命令，系统仍保留该 App 的正在播放卡片，因此在登记入口拦截。
+%group DKFeedNowPlayingForeground
+%hook AWEPlayVideoForegroundRemoteControlManager
+- (void)setupPlayingPlayer { if (!DKFeedNowPlayingBlocked()) %orig; }
+%end
+%end
+
 %ctor {
     DKSettingsRegister(DKKeyBlockFeedNowPlaying, ^AWESettingItemModel *{
         return DKSettingsOnChange(DKMakeSwitch(DKKeyBlockFeedNowPlaying, @"屏蔽视频占用灵动岛",
-            @"信息流和详情视频不再写入灵动岛与控制中心的正在播放信息。「听抖音」与音乐播放不受影响。"),
+            @"信息流和详情视频不再写入灵动岛与控制中心的正在播放信息，连接耳机或蓝牙音箱时同样生效，耳机按键不再控制视频播放。「听抖音」与音乐播放不受影响。"),
             ^{ DKClearFeedNowPlaying(); });
     });
 
     gDKFeedNowPlayingManagers = [NSHashTable weakObjectsHashTable];
+    if (class_getInstanceMethod(NSClassFromString(@"AWEPlayVideoForegroundRemoteControlManager"), @selector(setupPlayingPlayer)))
+        %init(DKFeedNowPlayingForeground);
     Class manager = NSClassFromString(@"AWEFeedBackgroundPlayManager");
     if (class_getInstanceMethod(manager, @selector(updateNowPlayingInfoPlayback))
         && class_getInstanceMethod(manager, @selector(refreshNowPlayingInfo))
