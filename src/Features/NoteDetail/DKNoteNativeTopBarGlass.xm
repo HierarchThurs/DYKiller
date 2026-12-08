@@ -570,16 +570,6 @@ void DKNoteRefreshNativeTopBars(void) {
 
 %group DKNoteRelationButtonHooks
 %hook DKNoteRelationButton
-- (void)setRelationItem:(id)item {
-    %orig;
-    if (!NSThread.isMainThread || !DKNoteGlassEnabled()) return;
-    UIView *bar = DKNoteNativeBarForView(self);
-    DKNoteNativeGlassState *state = DKNoteNativeState(bar);
-    if (state.syncing) return;
-    if (state.parts.follow == self) DKNoteClearFollowBorder(state);
-    [bar setNeedsLayout];
-}
-
 - (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event {
     if (%orig) return YES;
     if (!NSThread.isMainThread) return NO;
