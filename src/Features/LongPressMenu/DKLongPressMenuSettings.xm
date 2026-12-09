@@ -38,8 +38,8 @@ static NSString *DKHiddenNames(DKLongPressMenuKind kind, NSArray<NSString *> *it
 
 static NSString *DKColumnsInfo(DKLongPressMenuKind kind) {
     if (kind == DKLongPressMenuComment) {
-        return @"把评论长按菜单的每个分组排成每行多个：每行 1 个为抖音原生列表；每行 2 个保持「图标在左、文字在右」；"
-               @"每行 3–4 个为「图标在上、文字在下」。移除部分菜单项后，分组内剩余项自动依次补位。下次打开菜单时生效。";
+        return @"每行 1 个为抖音原生列表。每行 2–4 个时，普通按钮按原顺序排成等宽宫格，末行从左对齐，好友横排独立显示。"
+               @"两列时图标和文字横排居中，三、四列时图标在上、文字在下。移除后剩余按钮依次补位，下次打开菜单时生效。";
     }
     return @"把视频与图文长按菜单的单按钮排成每行多个：每行 1 个为抖音原生列表；每行 2 个保持「图标在左、文字在右」；"
            @"每行 3–4 个为「图标在上、文字在下」。每行 2–4 个时，所有单按钮按原顺序集中在上方宫格区，"
