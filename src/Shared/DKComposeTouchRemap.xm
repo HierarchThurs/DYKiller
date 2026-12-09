@@ -24,6 +24,8 @@
 
 static char kDKComposeRegionsKey;
 static char kDKComposeRowLayoutObserverKey;
+static char kDKComposeContentObserverKey;
+static char kDKComposeContentPendingKey;
 static NSMutableArray<void (^)(UIView *)> *gDKComposeObservers;
 
 void DKComposeObserveRenderLayout(void (^observer)(UIView *)) {
@@ -33,6 +35,26 @@ void DKComposeObserveRenderLayout(void (^observer)(UIView *)) {
 
 void DKComposeSetRowLayoutObserver(UIView *row, void (^observer)(UIView *)) {
     if (row) objc_setAssociatedObject(row, &kDKComposeRowLayoutObserverKey, observer, OBJC_ASSOCIATION_COPY_NONATOMIC);
+}
+
+void DKComposeSetContentObserver(UIView *renderView, void (^observer)(UIView *)) {
+    if (renderView) objc_setAssociatedObject(renderView, &kDKComposeContentObserverKey, observer, OBJC_ASSOCIATION_COPY_NONATOMIC);
+}
+
+// 视图释放时逐个移除子视图，此时已脱离窗口且不可再建立弱引用，只处理仍在窗口中的渲染视图。
+static void DKComposeContentChanged(UIView *renderView) {
+    if (!NSThread.isMainThread || !renderView.window) return;
+    if (!objc_getAssociatedObject(renderView, &kDKComposeContentObserverKey)) return;
+    if (objc_getAssociatedObject(renderView, &kDKComposeContentPendingKey)) return;
+    objc_setAssociatedObject(renderView, &kDKComposeContentPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak UIView *weakView = renderView;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *view = weakView;
+        if (!view) return;
+        objc_setAssociatedObject(view, &kDKComposeContentPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        void (^observer)(UIView *) = objc_getAssociatedObject(view, &kDKComposeContentObserverKey);
+        if (observer) observer(view);
+    });
 }
 
 UIView *DKComposeTouchView(UIView *renderView) {
@@ -53,6 +75,16 @@ void DKComposeSetTouchRegions(UIView *touchView, NSArray<DKComposeTouchRegion *>
     %orig;
     if (!NSThread.isMainThread) return;
     for (void (^observer)(UIView *) in gDKComposeObservers) observer(self);
+}
+
+- (void)didAddSubview:(UIView *)subview {
+    %orig;
+    DKComposeContentChanged(self);
+}
+
+- (void)willRemoveSubview:(UIView *)subview {
+    %orig;
+    DKComposeContentChanged(self);
 }
 %end
 

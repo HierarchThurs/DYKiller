@@ -5,6 +5,7 @@
 #import "DKGlassGuard.h"
 #import "DKKeys.h"
 #import "DKNoteDetailGlassShared.h"
+#import "DKNoteTopBarGlass.h"
 #import "DKSettings.h"
 #import "DKUtils.h"
 #import "DKViewAdjust.h"
@@ -203,7 +204,7 @@ static void DKNoteRefresh(void) {
         return;
     }
     for (UIView *renderView in gDKNoteRenderViews.allObjects) DKNoteSync(renderView);
-    DKNoteRefreshNativeTopBars();
+    DKNoteRefreshTopBars();
 }
 
 %group DKNoteBottomBarHitHooks

@@ -23,14 +23,14 @@ void DKNoteSetGlassHits(UIView *bar, NSArray<DKNoteGlassHit *> *hits);
 UIView *DKNoteGlassTargetAtPoint(UIView *bar, CGPoint point);
 UIScrollView *DKNoteScrollerForBar(UIView *bar);
 void DKNoteSetContentOverflow(UIView *bar, BOOL overflow);
-void DKNoteRefreshNativeTopBars(void);
 void DKNoteSetSegmentedOverflow(UIView *bar, BOOL enabled);
-void DKNoteInstallSegmentedOverflowHooks(void);
 // 原生顶栏最近一次同步读到的标题态标签；未同步过返回 nil。
 UILabel *DKNoteNativeTitleLabel(UIView *bar);
+// 单分页图文详情页的列表已吸顶；顶栏同步时据此淡出正文、让评论通铺到顶栏下。
 BOOL DKNoteSingleTabCollapsed(UIView *bar);
 void DKNoteResetSingleTab(UIView *bar);
-void DKNoteInstallSingleTabHooks(Class barClass);
+// 登记有标题态的顶栏类：单分页吸顶时切到标题态并显示该分页名称。
+void DKNoteEnableSingleTabTitle(Class barClass);
 
 #ifdef __cplusplus
 }

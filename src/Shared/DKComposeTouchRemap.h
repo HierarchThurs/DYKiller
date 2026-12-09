@@ -20,6 +20,11 @@ void DKComposeObserveRenderLayout(void (^observer)(UIView *renderView));
 /// 为指定行登记布局后的主线程回调，传 nil 注销。回调应弱引用其宿主。
 void DKComposeSetRowLayoutObserver(UIView *row, void (^observer)(UIView *row));
 
+/// 为渲染视图登记子视图增删后的主线程回调，传 nil 注销。子视图增删不触发渲染视图布局；
+/// 同一轮的多次增删合并为一次，在增删完成后的下一次主队列回调里调用。只响应位于窗口中的渲染视图，
+/// 重新进入窗口时由布局回调补同步。回调应弱引用其宿主。
+void DKComposeSetContentObserver(UIView *renderView, void (^observer)(UIView *renderView));
+
 /// 沿渲染视图的父链查找 Compose 的触摸视图。
 UIView *DKComposeTouchView(UIView *renderView);
 
