@@ -72,6 +72,9 @@ CGFloat DKHUDStatusBarCoverHeight(UIView *hudView);
 /// 视频全屏开关切换时刷新进度条底边背景。
 void DKProgressUnderlineRefresh(void);
 
+/// 清屏进度容器布局后同步原生底衬的背景颜色。
+void DKProgressUnderlineLayoutPureContainer(UIView *container);
+
 /// 注册全屏开关关闭时的立即还原回调。
 void DKVideoFullscreenRegisterRestore(void (*restore)(void));
 
