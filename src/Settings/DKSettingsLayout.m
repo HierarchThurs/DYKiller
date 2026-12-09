@@ -2,6 +2,7 @@
 
 #import "DKSettingsLayout.h"
 #import "DKKeys.h"
+#import "DKCommentHeaderCatalog.h"
 #import "DKPlaybackCatalog.h"
 
 @implementation DKSettingsRow
@@ -138,21 +139,8 @@ static NSArray<DKSettingsSection *> *DKBuildMain(void) {
                 ]),
             ]),
             DKPage(@"评论区精简", @"ic_comment_outlined_20", @[
-                DKSection(@"评论区顶部标签", @[
-                    DKRow(DKKeyCommentRemoveAllTopTags, @"ic_eyeslash_outlined_20"),
-                    DKRow(DKKeyCommentSearchAnchorMode, @"ic_videosearch_outlined_20"),
-                    DKRow(DKKeyCommentLunaAnchorMode, @"ic_quaver_outlined_20"),
-                    DKRow(DKKeyCommentLocationMode, @"ic_location_outlined_20"),
-                    DKRow(DKKeyCommentGameAnchorMode, @"ic_tag_outlined_20"),
-                    DKRow(DKKeyCommentSeriesAnchorMode, @"ic_collection_outlined_20"),
-                    DKRow(DKKeyCommentDramaAnchorMode, @"ic_video_outlined_20"),
-                ]),
-                DKSection(@"评论区分页", @[
-                    DKRow(DKKeyCommentRemoveAllTabs, @"ic_eyeslash_outlined_20"),
-                    DKRow(DKKeyCommentAIParseMode, @"ic_magic_outlined_20"),
-                    DKRow(DKKeyCommentPlayerDiscussionMode, @"ic_bubbletwo_outlined_20"),
-                    DKRow(DKKeyCommentStoreReviewMode, @"ic_star_outlined_20"),
-                    DKRow(DKKeyCommentDramaReviewMode, @"ic_star_outlined_20"),
+                DKSection(@"评论区顶部", @[
+                    DKRow(DKKeyCommentHeaderPage, @"ic_tag_outlined_20"),
                 ]),
                 DKSection(@"评论区元素", @[
                     DKRow(DKKeyCommentReplyBottomBarMode, @"ic_comment_outlined_20"),
@@ -722,10 +710,14 @@ static NSArray<DKSettingsBlocker *> *DKTitleBlockers(NSString *removalKey) {
 }
 
 NSArray<DKSettingsBlocker *> *DKSettingsLayoutBlockers(NSString *key) {
-    NSString *master = ([key hasPrefix:DKKeyPlaybackAnchorModePrefix]
-        || [DKPlaybackCatalogLegacyKeys(DKPlaybackCatalogAnchors) containsObject:key]) ? DKKeyPlaybackAllAnchorsMode
-        : ([key hasPrefix:DKKeyPlaybackBottomBarModePrefix]
-        || [DKPlaybackCatalogLegacyKeys(DKPlaybackCatalogBottomBars) containsObject:key]) ? DKKeyPlaybackAllBottomBarsMode : nil;
+    if ([DKCommentHeaderCatalogOf(DKCommentHeaderCatalogTopTags) ownsModeKey:key]) {
+        return @[ DKBlockOnShowing(DKKeyCommentRemoveAllTopTags, 2, @"已由「移除全部顶部标签」统一移除") ];
+    }
+    if ([DKCommentHeaderCatalogOf(DKCommentHeaderCatalogTabs) ownsModeKey:key]) {
+        return @[ DKBlockOnShowing(DKKeyCommentRemoveAllTabs, 2, @"已由「移除全部分页」统一移除") ];
+    }
+    NSString *master = [DKPlaybackCatalogOf(DKPlaybackCatalogAnchors) ownsModeKey:key] ? DKKeyPlaybackAllAnchorsMode
+        : [DKPlaybackCatalogOf(DKPlaybackCatalogBottomBars) ownsModeKey:key] ? DKKeyPlaybackAllBottomBarsMode : nil;
     if (master) {
         NSString *title = [master isEqualToString:DKKeyPlaybackAllAnchorsMode] ? @"全部昵称上方标签" : @"全部底栏相关";
         return @[
@@ -772,14 +764,6 @@ NSArray<DKSettingsBlocker *> *DKSettingsLayoutBlockers(NSString *key) {
             DKKeyFilterRecommendedGame, DKKeyFilterRecommendedSocial, DKKeyFilterRecommendedInterest,
             DKKeyFilterRecommendedMicroApp,
         ], 1, @"已由「推荐过滤特殊卡片」统一开启");
-        DKAddMasterBlockers(table, DKKeyCommentRemoveAllTopTags, @[
-            DKKeyCommentSearchAnchorMode, DKKeyCommentLunaAnchorMode, DKKeyCommentLocationMode,
-            DKKeyCommentGameAnchorMode, DKKeyCommentSeriesAnchorMode, DKKeyCommentDramaAnchorMode,
-        ], 2, @"已由「移除全部评论区顶部标签」统一移除");
-        DKAddMasterBlockers(table, DKKeyCommentRemoveAllTabs, @[
-            DKKeyCommentAIParseMode, DKKeyCommentPlayerDiscussionMode, DKKeyCommentStoreReviewMode,
-            DKKeyCommentDramaReviewMode,
-        ], 2, @"已由「移除全部评论区分页」统一移除");
         blockers = [table copy];
     });
     return (key ? blockers[key] : nil) ?: @[];

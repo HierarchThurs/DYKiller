@@ -31,6 +31,16 @@ static NSString *const DKKeyCommentDramaAnchorMode = @"DYKillerCommentDramaAncho
 static NSString *const DKKeyCommentDramaReviewMode = @"DYKillerCommentDramaReviewMode";
 static NSString *const DKKeyCommentRemoveAllTopTags = @"DYKillerCommentRemoveAllTopTags";
 static NSString *const DKKeyCommentRemoveAllTabs = @"DYKillerCommentRemoveAllTabs";
+// 顶部标签与分页的动态目录：目录记录运行时遇到的类型，逐项档位用前缀键，已有单项键的类型沿用单项键。
+static NSString *const DKKeyCommentHeaderPage = @"DYKillerCommentHeaderPage";
+static NSString *const DKKeyCommentHeaderRenamePage = @"DYKillerCommentHeaderRenamePage";
+static NSString *const DKKeyCommentTopTagCatalog = @"DYKillerCommentTopTagCatalog";
+static NSString *const DKKeyCommentTopTagModePrefix = @"DYKillerCommentTopTagMode.";
+static NSString *const DKKeyCommentTabCatalog = @"DYKillerCommentTabCatalog";
+static NSString *const DKKeyCommentTabModePrefix = @"DYKillerCommentTabMode.";
+// 自定义名称：前缀 + 编码后的身份 → 单行文字；进备份，目录本身不进。
+static NSString *const DKKeyCommentTopTagNamePrefix = @"DYKillerCommentTopTagName.";
+static NSString *const DKKeyCommentTabNamePrefix = @"DYKillerCommentTabName.";
 // 移除评论列表中的「评论氛围是否满意」评价卡片。
 static NSString *const DKKeyRemoveCommentSurvey = @"DYKillerRemoveCommentSurvey";
 static NSString *const DKKeyCommentMediaCleanBottomBar = @"DYKillerCommentMediaCleanBottomBar";
