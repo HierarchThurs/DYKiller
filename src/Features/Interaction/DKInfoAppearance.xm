@@ -130,9 +130,9 @@ static CGFloat DKInfoScale(DKInfoRowKind kind) {
     }
 }
 
-// 设置的上移量；视频时长显示在进度条上方时至少为它要的让位高度。
+// 视频时长显示在进度条上方时先让出它要的高度，设置的上移量（可为负）叠加在让位之上。
 static CGFloat DKInfoOffset(AWEElementStackView *stack) {
-    return MAX(DKAdjustValue(DKKeyInfoOffset), DKProgressTimeLift(stack));
+    return DKAdjustValue(DKKeyInfoOffset) + DKProgressTimeLift(stack);
 }
 
 #pragma mark - 内容底边
