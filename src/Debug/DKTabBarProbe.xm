@@ -35,6 +35,7 @@
 #import "DKGlassTabBar.h"
 #import "DKGlassPadElements.h"
 #import "DKKeys.h"
+#import "DKLayoutVariant.h"
 #import "DKShareSelectionHooks.h"
 #import "DKUtils.h"
 #import "DKFeedCardFit.h"
@@ -1095,6 +1096,9 @@ NSString *DKTabBarProbeReport(void) {
     // 窗口这一节排在最前：其余各节与导出的 view-tree / 截图都只看主窗口，浮层窗口是盲区。
     [out appendString:@"\n----- 窗口 -----\n"];
     DKProbeAppendWindows(out);
+
+    [out appendString:@"\n----- AB 布局样式 -----\n"];
+    [out appendString:DKLayoutVariantStatus()];
 
     [out appendString:@"\n----- 内容过滤 -----\n"];
     [out appendString:DKContentFilterDiagnostics()];
