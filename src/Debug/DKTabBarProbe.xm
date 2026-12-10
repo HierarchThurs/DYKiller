@@ -13,6 +13,7 @@
 #import "DKPublishInfo.h"
 #import "DKDanmakuColor.h"
 #import "DKPlaybackClean.h"
+#import "DKPlaybackSpeed.h"
 #import "DKMessageClean.h"
 #import "DKFriendClean.h"
 #import "DKProfileClean.h"
@@ -1167,6 +1168,10 @@ NSString *DKTabBarProbeReport(void) {
 
     [out appendString:@"\n----- 播放页精简 -----\n"];
     [out appendString:DKPlaybackCleanStatus()];
+    [out appendString:DKPlaybackTopicStickerStatus()];
+
+    [out appendString:@"\n----- 倍速 -----\n"];
+    [out appendString:DKPlaybackSpeedStatus()];
 
     [out appendString:@"\n----- 朋友页精简 -----\n"];
     [out appendString:DKFriendCleanStatus()];
