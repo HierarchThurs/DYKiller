@@ -23,6 +23,9 @@ void DKPlaybackCleanRefresh(void);
 /// 输出各项档位与可见元素栈的逐行状态，供调试探针使用。
 NSString *DKPlaybackCleanStatus(void);
 
+/// 输出「移除页面上话题」状态及已跟踪贴纸管理器数量，供调试探针使用。
+NSString *DKPlaybackTopicStickerStatus(void);
+
 #ifdef __cplusplus
 }
 #endif
