@@ -178,6 +178,31 @@
 - (id)initWithDictionary:(id)raw error:(NSError **)error;
 @end
 
+@interface AWEInteractionHashtagStickerModel : NSObject
+@property (nonatomic, assign) long long type;
+@end
+
+@interface AWEAwemeModel (DKTopicSticker)
+@property (nonatomic, copy) NSArray *interactionStickers;
+@end
+
+@interface AWENewHashtagStickerDisplayHandler : NSObject
++ (BOOL)canDisplaySticker:(id)sticker;
+@end
+
+@interface AWEFeedStickerDisplayManager : NSObject
+@property (nonatomic, strong) NSMutableArray *handlers;
+@property (nonatomic, strong) AWEAwemeModel *model;
+@property (nonatomic, strong) id itemModel;
+@property (nonatomic, strong) UIView *stickerContainer;
+@property (nonatomic, assign) BOOL isShowingStickers;
+@property (nonatomic, assign) BOOL isPureMode;
+- (void)configHandlers;
+- (void)configAllHandlersData;
+- (void)displayStickers;
+- (void)removeAllStickers;
+@end
+
 // 视频+交互合并容器。其 .view 用于视频容器布局调整。
 @interface AWEDPlayerViewController_Merge : UIViewController
 @property (nonatomic, strong) AWEAwemeModel *model;                 // 取视频宽高做比例限幅
@@ -225,6 +250,9 @@
 @property (nonatomic, readonly, strong) UIView *bottomContainerView;
 - (void)performCommentAction;
 - (BOOL)isCommentVCShowing;
+- (BOOL)pureMode;
+- (void)setPureMode:(BOOL)pureMode;
+- (void)setPureMode:(BOOL)pureMode animateDuration:(double)duration;
 - (void)onPlayer:(id)player didDoubleClick:(id)event;
 - (void)onVideoPlayerViewDoubleClicked:(id)event;
 @end
@@ -1297,6 +1325,11 @@
 + (instancetype)afd_dynamicColorWithDarkColor:(UIColor *)darkColor lightColor:(UIColor *)lightColor;
 @end
 
+// 抖音动态图标：按当前主题解析实际位图。
+@interface AWEUIDynamicImage : UIImage
+- (UIImage *)image;
+@end
+
 // 头部分区来源：reloadSections 与 updateSections: 都从 sectionViewModelArray 取分区 VM。
 @interface AWEProfileHeaderSectionProviderManager : NSObject
 - (NSArray *)sectionViewModelArray;
@@ -1629,6 +1662,7 @@
 @property (nonatomic, strong) UIColor *titleColor;       // 非空时 updateSubviewsColor 按它给标题着色
 @property (nonatomic, assign) NSInteger type;
 @property (nonatomic, copy) NSString *svgIconImageName;
+@property (nonatomic, strong) UIImage *specificIconImage;     // 列表行自定义图标载体，由设置行增强层绘制
 @property (nonatomic, assign) NSInteger cellType;
 @property (nonatomic, assign) NSInteger colorStyle;
 @property (nonatomic, assign) BOOL isEnable;
@@ -1669,11 +1703,19 @@
 @end
 
 // 设置页的行：卡片样式下标题、开关等都在 containerView（即 realContentView）里，项不可用时抖音调暗的也是这一层。
+@interface AWESettingsTableViewCellContainer : UIView
+@property (nonatomic, assign) unsigned long long cornerType; // 卡片圆角：0 无、1 上、2 下、3 上下
+@end
+
 @interface AWESettingsTableViewCell : UITableViewCell
 @property (nonatomic, strong) UIView *lineView;
 @property (nonatomic, strong, readonly) AWESettingItemModel *itemModel;
 @property (nonatomic, strong, readonly) UILabel *titleLabel;
+@property (nonatomic, strong, readonly) UILabel *detailLabel;
 @property (nonatomic, strong, readonly) UIImageView *iconImageView;
+@property (nonatomic, strong, readonly) UIImageView *arrowImageView;
+@property (nonatomic, strong, readonly) UIView *containerView;     // 卡片内容层
+@property (nonatomic, assign) unsigned long long cornerType;       // 卡片圆角：0 无、1 上、2 下、3 上下
 - (void)updateSubviewsAfterLayout;
 - (void)updateSubviewsColor;         // 按 item 与深浅色重配标题、图标、开关颜色
 @end
@@ -1802,6 +1844,60 @@
 @interface AWEListenFeedFilterListViewController : UIViewController  // 分类列表页
 @property (nonatomic, strong) UIButton *backButton;
 @property (nonatomic, strong) UILabel *titleLabel;
+@end
+
+#pragma mark - 倍速与自动连播用到的类
+
+@interface AFDSpeedManager : NSObject                               // 倍速状态；推荐流与详情页各持一份
+@property (nonatomic, assign) double currentSpeed;
+- (double)inheritedSpeedWhenSlideVerticallyWithAweme:(AWEAwemeModel *)aweme referString:(NSString *)referString;
+- (double)inheritedSpeedWhenSlideHorizontallyWithAweme:(AWEAwemeModel *)aweme referString:(NSString *)referString;
+@end
+
+// 播放器的倍速控制器（AWEDPlayerViewController_Merge.dPlayerSpeed）：setPlaybackRate: 下发到播放器，
+// 长按面板选倍速即「setPlaybackRate: + speedManager.currentSpeed」。
+@interface AWEDPlayerSpeedController : NSObject
+@property (nonatomic, strong) AWEAwemeModel *awemeModel;
+- (NSString *)referString;
+- (AFDSpeedManager *)speedManager;
+- (UIView *)view;
+- (AWEPlayInteractionViewController *)interactionController;
+- (UIViewController *)playerViewController;
+- (float)playbackRate;
+- (void)setPlaybackRate:(float)rate;
+- (BOOL)isInLongPressSpeed;
+- (void)setData:(id)data;
+- (BOOL)isPlaying;
+- (void)onPlayerPlay:(id)player ifPlay:(BOOL)play;
+- (void)viewWillAppear;
+- (void)viewWillDisappear;
+@end
+
+@interface AWELongPressPanelSpeedViewModel : AWELongPressPanelBaseViewModel
+- (void)speedControlModelClick:(double)speed;
++ (BOOL)shouldShowSpeedControlWithAwemeModel:(AWEAwemeModel *)aweme referString:(NSString *)referString;
+@end
+
+@interface AWELongPressPaneliPhoneAutoPlayViewModel : AWELongPressPanelBaseViewModel
+- (void)switchDidChange:(id)sender;
+@end
+
+@interface HTSServiceCenter : NSObject
++ (instancetype)defaultCenter;
+- (id)getService:(Class)serviceClass;
+@end
+
+@interface AWEFeedModuleService : NSObject                          // iPhone 自动连播统一入口：KMP 路径下写状态并触发组件首次开启事件，否则回落管理器
+- (BOOL)getFeedIphoneAutoPlayState;
+- (void)setFeedIphoneAutoPlayState:(BOOL)enabled;
+@end
+
+@interface AWEFeedKMPAutoPlayComponent : NSObject                   // 推荐流 KMP 自动连播组件：containerDidLoad 订阅首次开启事件
+- (void)containerDidLoad;
+@end
+
+@interface AWEKMPHostSettingsServiceImpl : NSObject                 // KMP 读宿主下发配置的入口，返回 JSON 字符串
+- (id)getSettingsDictionaryJSONKey:(NSString *)key isAB:(BOOL)isAB default:(id)fallback;
 @end
 
 #endif /* DouyinHeaders_h */
