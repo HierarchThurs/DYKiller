@@ -229,6 +229,28 @@ static NSString *const DKKeyProgressPlayedOnly = @"DYKillerProgressPlayedOnly";
 // 进度条旁的已播 / 总时长：0 关闭 / 1 两端（与进度条同一行）/ 2 右端 · 上方 / 3 右端 · 下方 / 4 两端 · 上方 / 5 两端 · 下方
 static NSString *const DKKeyProgressTimeStyle = @"DYKillerProgressTimeStyle";
 
+#pragma mark - 功能组：倍速与自动连播
+
+// 自动连播：开启时保持抖音连播服务为开（含长按面板里已移除连播入口的情况）；长按面板关掉连播时随之关闭。
+static NSString *const DKKeyAutoPlay = @"DYKillerAutoPlay";
+// 连播遇到直播时的停留时长：0 3s / 1 5s / 2 10s（未写入按 10s）/ 3 15s。
+static NSString *const DKKeyAutoPlayLiveIdle = @"DYKillerAutoPlayLiveIdle";
+// 内部状态：抖音连播服务由插件打开，关闭插件开关时据此撤回；不进备份。
+static NSString *const DKKeyAutoPlayOwned = @"DYKillerAutoPlayOwned";
+// 原生倍速持续生效：长按面板选定的倍速在后续视频保持，直到选回 1.0x。
+static NSString *const DKKeySpeedForce = @"DYKillerSpeedForce";
+// 内部状态：持续生效开启时保持的倍速（double，未写入或 1 为不保持）；不进备份。
+static NSString *const DKKeySpeedSticky = @"DYKillerSpeedSticky";
+// 倍速悬浮按钮：总开关、独立持续生效开关、档位表（逗号分隔，未写入按默认档位）、自定义图标、
+// 按钮大小与透明度（范围由 DKAdjustRange 登记），以及按钮位置（内部状态，不进备份）。
+static NSString *const DKKeySpeedFloat = @"DYKillerSpeedFloat";
+static NSString *const DKKeySpeedFloatForce = @"DYKillerSpeedFloatForce";
+static NSString *const DKKeySpeedFloatList = @"DYKillerSpeedFloatList";
+static NSString *const DKKeySpeedFloatIcon = @"DYKillerSpeedFloatIcon";
+static NSString *const DKKeySpeedFloatScale = @"DYKillerSpeedFloatScale";
+static NSString *const DKKeySpeedFloatAlpha = @"DYKillerSpeedFloatAlpha";
+static NSString *const DKKeySpeedFloatPosition = @"DYKillerSpeedFloatPosition";
+
 #pragma mark - 功能组：播放页精简
 
 // 每项单选：0 显示 / 1 隐藏（不显示、仍可点击，位置保留）/ 2 移除（不显示、不可点击，按抖音原生排布收拢）。
@@ -236,6 +258,8 @@ static NSString *const DKKeyPlaybackFullscreenMode         = @"DYKillerPlaybackF
 static NSString *const DKKeyPlaybackDanmakuMode            = @"DYKillerPlaybackDanmakuMode";
 // 移除首页双列作品流右下角的 AI 按钮。
 static NSString *const DKKeyDoubleColumnRemoveCopilot      = @"DYKillerDoubleColumnRemoveCopilot";
+// 移除视频与图文播放页上悬浮的话题贴纸。
+static NSString *const DKKeyPlaybackRemoveTopicSticker      = @"DYKillerPlaybackRemoveTopicSticker";
 // 锚点标签按业务号区分：目录记录运行时遇到的类型，独立档位用前缀键，统一三档键另计。
 static NSString *const DKKeyPlaybackRemoveAllAnchors       = @"DYKillerPlaybackRemoveAllAnchors";
 static NSString *const DKKeyPlaybackAllAnchorsMode         = @"DYKillerPlaybackAllAnchorsMode";
