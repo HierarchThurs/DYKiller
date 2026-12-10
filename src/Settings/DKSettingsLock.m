@@ -9,6 +9,7 @@
 
 // 灰显由抖音 cell 按 isEnable 渲染，点击由页面 hook 按同一取值拦截。
 static char kDKBaseEnableKey;   // builder 给的可用态；有值即 DYKiller 自己的项
+static char kDKLockKeyKey;      // 按哪个键的前置与阻断关系上锁；未设为 identifier
 
 static NSString *const kDKGlassTitleSuffix = @" (iOS26+)";
 
@@ -33,6 +34,14 @@ static BOOL DKKeyPhoneLocked(NSString *key) {
 }
 
 static BOOL DKKeyLocked(NSString *key, NSUInteger depth);
+
+static NSString *DKItemLockKey(AWESettingItemModel *item) {
+    return objc_getAssociatedObject(item, &kDKLockKeyKey) ?: item.identifier;
+}
+
+void DKSettingsSetLockKey(AWESettingItemModel *item, NSString *key) {
+    if (item) objc_setAssociatedObject(item, &kDKLockKeyKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
+}
 
 static BOOL DKBlockerHolds(DKSettingsBlocker *blocker) {
     switch (blocker.match) {
@@ -64,7 +73,7 @@ static BOOL DKKeyBlocked(NSString *key) {
 static BOOL DKSyncShownValue(AWESettingItemModel *item) {
     BOOL governed = NO;
     NSNumber *shown = nil;
-    for (DKSettingsBlocker *blocker in DKSettingsLayoutBlockers(item.identifier)) {
+    for (DKSettingsBlocker *blocker in DKSettingsLayoutBlockers(DKItemLockKey(item))) {
         if (!blocker.shownValue) continue;
         governed = YES;
         if (!shown && DKBlockerHolds(blocker)) shown = blocker.shownValue;
@@ -89,7 +98,7 @@ static BOOL DKKeyLocked(NSString *key, NSUInteger depth) {
 
 // 低系统：标题加后缀、灰掉、掐掉点击。在 builder 返回之后调用，盖住功能自己包的回调。
 static void DKGlassLockItemIfNeeded(AWESettingItemModel *item) {
-    if (!DKKeyGlassLocked(item.identifier)) return;
+    if (!DKKeyGlassLocked(DKItemLockKey(item))) return;
     if (item.title.length && ![item.title hasSuffix:kDKGlassTitleSuffix]) {
         item.title = [item.title stringByAppendingString:kDKGlassTitleSuffix];
     }
@@ -109,11 +118,12 @@ void DKSettingsPrepareItem(AWESettingItemModel *item, NSString *icon) {
     objc_setAssociatedObject(item, &kDKBaseEnableKey, @(item.isEnable), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     DKGlassLockItemIfNeeded(item);
     // 设备锁只加标题后缀；可用态由 DKSettingsApplyLocks 统一刷新。
-    if (DKKeyPadLocked(item.identifier) && !DKKeyGlassLocked(item.identifier)
+    NSString *key = DKItemLockKey(item);
+    if (DKKeyPadLocked(key) && !DKKeyGlassLocked(key)
         && item.title.length && ![item.title hasSuffix:kDKPadTitleSuffix]) {
         item.title = [item.title stringByAppendingString:kDKPadTitleSuffix];
     }
-    if (DKKeyPhoneLocked(item.identifier) && !DKKeyGlassLocked(item.identifier)
+    if (DKKeyPhoneLocked(key) && !DKKeyGlassLocked(key)
         && item.title.length && ![item.title hasSuffix:kDKPhoneTitleSuffix]) {
         item.title = [item.title stringByAppendingString:kDKPhoneTitleSuffix];
     }
@@ -122,7 +132,7 @@ void DKSettingsPrepareItem(AWESettingItemModel *item, NSString *icon) {
 void DKSettingsSetItemEnabled(AWESettingItemModel *item, BOOL enabled) {
     if (!item) return;
     objc_setAssociatedObject(item, &kDKBaseEnableKey, @(enabled), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    BOOL enable = enabled && !DKKeyLocked(item.identifier, 0);
+    BOOL enable = enabled && !DKKeyLocked(DKItemLockKey(item), 0);
     BOOL shown = DKSyncShownValue(item);
     if (item.isEnable == enable && !shown) return;
     item.isEnable = enable;
@@ -139,7 +149,7 @@ NSArray<AWESettingItemModel *> *DKSettingsApplyLocks(NSArray *sections) {
         for (AWESettingItemModel *item in section.itemArray) {
             NSNumber *base = objc_getAssociatedObject(item, &kDKBaseEnableKey);
             if (!base) continue;
-            BOOL enable = base.boolValue && !DKKeyLocked(item.identifier, 0);
+            BOOL enable = base.boolValue && !DKKeyLocked(DKItemLockKey(item), 0);
             BOOL shown = DKSyncShownValue(item);
             if (item.isEnable == enable && !shown) continue;
             item.isEnable = enable;
@@ -179,5 +189,5 @@ NSString *DKSettingsKeyLockReason(NSString *key) {
 }
 
 NSString *DKSettingsLockReason(AWESettingItemModel *item) {
-    return DKSettingsIsOwnItem(item) ? DKSettingsKeyLockReason(item.identifier) : nil;
+    return DKSettingsIsOwnItem(item) ? DKSettingsKeyLockReason(DKItemLockKey(item)) : nil;
 }

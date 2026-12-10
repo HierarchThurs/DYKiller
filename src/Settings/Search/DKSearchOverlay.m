@@ -88,6 +88,7 @@ static void DKSearchFadeLater(NSTimeInterval delay, NSTimeInterval duration, voi
 
 @interface DKSearchOverlayView : UIView <UITextFieldDelegate>
 @property (nonatomic, weak) UIViewController *hostPage;
+@property (nonatomic, readonly, getter=dkIsExpanded) BOOL expanded;
 - (instancetype)initWithHostPage:(UIViewController *)page;
 - (void)dkDismissImmediately;
 @end
@@ -157,8 +158,14 @@ static void DKSearchFadeLater(NSTimeInterval delay, NSTimeInterval duration, voi
                        name:UIKeyboardWillChangeFrameNotification object:nil];
         [center addObserver:self selector:@selector(dkKeyboardWillHide:)
                        name:UIKeyboardWillHideNotification object:nil];
+        [center addObserver:self selector:@selector(dkApplyAppearance)
+                       name:@"AWEUIThemeChangeNotification" object:nil];
     }
     return self;
+}
+
+- (BOOL)dkIsExpanded {
+    return _expanded || _animating;
 }
 
 - (void)dealloc {
@@ -220,10 +227,7 @@ static void DKSearchFadeLater(NSTimeInterval delay, NSTimeInterval duration, voi
 }
 
 - (UIUserInterfaceStyle)dkSceneStyle {
-    UIWindow *window = self.window;
-    UIUserInterfaceStyle style = window.windowScene.traitCollection.userInterfaceStyle;
-    if (style == UIUserInterfaceStyleUnspecified) style = window.traitCollection.userInterfaceStyle;
-    return style == UIUserInterfaceStyleUnspecified ? UIUserInterfaceStyleLight : style;
+    return DKSettingsThemeStyle(self);
 }
 
 - (void)dkApplyAppearance {
@@ -626,6 +630,12 @@ void DKSearchDetach(UIViewController *page) {
     }
     objc_setAssociatedObject(page, &kDKSearchFooterKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(page, &kDKSearchOriginalFooterKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+void DKSearchCollapseIfNeeded(UIViewController *page) {
+    if (!page) return;
+    DKSearchOverlayView *overlay = objc_getAssociatedObject(page, &kDKSearchOverlayKey);
+    if (overlay.dkIsExpanded) [overlay dkDismissImmediately];
 }
 
 void DKSearchUpdateInsets(UIViewController *page) {

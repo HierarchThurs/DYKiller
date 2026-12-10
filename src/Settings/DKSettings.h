@@ -10,7 +10,7 @@
 /// 备份工具也会调用它来收集值声明，所以 builder 只建项，不改全局状态。
 typedef AWESettingItemModel *(^DKSettingItemBuilder)(void);
 
-/// 颜色设置的预览样例，色板与十六进制 / 渐变输入页共用。alpha 在打开编辑页时求值，未给为 1；
+/// 颜色设置的预览样例，色板、十六进制输入页与渐变列表共用。alpha 在打开编辑页时求值，未给为 1；
 /// alphaNote 由该不透明度给出说明文字（如「抖音原生不透明度 62%（只读）」），未给不显示。
 @interface DKColorSample : NSObject
 @property (nonatomic, copy) NSString *text;
@@ -18,6 +18,35 @@ typedef AWESettingItemModel *(^DKSettingItemBuilder)(void);
 @property (nonatomic) BOOL alphaEditable;
 @property (nonatomic, copy) CGFloat (^alpha)(void);
 @property (nonatomic, copy) NSString *(^alphaNote)(CGFloat alpha);
+@end
+
+/// 设置页内的可排序列表：每个值一行，右侧拖动柄按住即可拖动排序，左滑点删除即删，松手或删除后立即写回。
+/// 列表挂在一个已登记的项（锚点）上：建页时锚点之前逐值展开行，锚点以 addTitle 显示为「添加」行，之后接附加行。
+/// 锚点保留登记时的标题、说明与值声明，搜索与备份按它识别整个列表；展开的行沿用锚点的前置与阻断关系。
+@interface DKSettingsList : NSObject
+/// read 返回当前值，write 写回整表。
++ (instancetype)listWithRead:(NSArray<NSString *> *(^)(void))read write:(void (^)(NSArray<NSString *> *values))write;
+/// 按值建一行（图标、标题、点击）；identifier 与位置由列表动态维护，点击时经 indexOfRow: 取最新下标。
+@property (nonatomic, copy) AWESettingItemModel *(^row)(NSString *value);
+/// 锚点在页面上的标题，如「添加颜色」。
+@property (nonatomic, copy) NSString *addTitle;
+/// 值的个数上限，达到时「添加」行灰显；0 为不限。
+@property (nonatomic) NSUInteger maximumCount;
+/// 该值能否删除；未给时都能删。
+@property (nonatomic, copy) BOOL (^removable)(NSString *value, NSArray<NSString *> *values);
+/// 「添加」行之后的附加行；identifier 由调用方给定。
+@property (nonatomic, copy) NSArray<AWESettingItemModel *> *(^trailing)(NSArray<NSString *> *values);
+/// 新值插入的下标（0…values.count）；未给时追加到末尾。
+@property (nonatomic, copy) NSUInteger (^insertionIndex)(NSString *value, NSArray<NSString *> *values);
+@property (nonatomic, readonly) NSArray<NSString *> *values;
+/// 返回逐值行在当前列表中的实时下标（拖动或删除后随之更新）；不属于本列表返回 NSNotFound。
+- (NSUInteger)indexOfRow:(AWESettingItemModel *)row;
+/// 按 insertionIndex 插入一项，原位插入一行并调用锚点 OnChange。
+- (void)addValue:(NSString *)value;
+/// 整表替换为 values：仍保留的值沿用原行并移到新位置，去掉的删行、新增的插行，调用锚点 OnChange。
+- (void)setValues:(NSArray<NSString *> *)values;
+/// 原位替换指定下标的值，刷新该行并调用锚点 OnChange。
+- (void)replaceValueAtIndex:(NSUInteger)index withValue:(NSString *)value;
 @end
 
 // 实现分散在 .xm（ObjC++）与 .m（ObjC）两种编译单元里，需统一为 C 链接以正确链接。
@@ -61,6 +90,9 @@ AWESettingItemModel *DKMakeSwitchConfirmingOn(NSString *key, NSString *title, NS
 /// 单选项：点击弹底部列表，选中项的下标写进 NSUserDefaults（整数），options[0] 对应 0。
 /// 当前选中项显示在行右侧。
 AWESettingItemModel *DKMakeChoice(NSString *key, NSString *title, NSArray<NSString *> *options);
+
+/// 单选项：同 DKMakeChoice，未写入过时按 defaultIndex 显示；功能读取时须按同一默认处理未写入。
+AWESettingItemModel *DKMakeChoiceWithDefault(NSString *key, NSString *title, NSArray<NSString *> *options, NSInteger defaultIndex);
 
 /// 单选项：选中某项后先交给 confirm，confirm 调用 commit 才写入、刷新并触发 onChange；不调用即保持原值。
 /// commit 可以异步调用（如先选图，成功后再提交），与页面是否还在无关。
@@ -117,7 +149,11 @@ AWESettingItemModel *DKMakeColorPicker(NSString *key, NSString *title, DKColorSa
 /// 固定颜色的十六进制入口：identifier 只作行标识，读写 colorKey 的存值，不进备份。
 AWESettingItemModel *DKMakeColorHexInput(NSString *identifier, NSString *colorKey, NSString *title, DKColorSample *sample);
 
-/// 渐变颜色：进入设置子页面编辑 2–8 个颜色，保存为逗号分隔的 #AARRGGBB。
+/// 把 anchor 变成 list 的锚点，返回 anchor。
+AWESettingItemModel *DKSettingsWithList(AWESettingItemModel *anchor, DKSettingsList *list);
+
+/// 渐变颜色：在所在分区逐色列出 2–8 个颜色（点行换色、拖动排序、左滑删除），末尾「添加颜色」；
+/// sample.alphaEditable 为 YES 时再接一行「不透明度」，整条共用。保存为逗号分隔的 #AARRGGBB。
 AWESettingItemModel *DKMakeColorGradientInput(NSString *key, NSString *title, DKColorSample *sample);
 
 /// 重算当前设置页的联动灰显并刷新整页。改完某项的 detail 或写入取值后调用。

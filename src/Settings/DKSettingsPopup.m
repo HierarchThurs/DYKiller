@@ -22,7 +22,14 @@ static UIColor *DKRGB(uint32_t hex, CGFloat alpha) {
                             blue:(hex & 0xFF) / 255.0 alpha:alpha];
 }
 
-#pragma mark - 承载层
+#pragma mark - 说明气泡与承载层
+
+@interface DKSettingsTipView : UIView
+@property (nonatomic, strong) UILabel *label;
+@property (nonatomic, assign) CGFloat arrowX;
+@property (nonatomic, assign) BOOL arrowUp;
+- (void)dkApplyThemeForDark:(BOOL)dark;
+@end
 
 @interface DKSettingsPopupHost : UIView
 @property (nonatomic, strong) UIView *content;
@@ -37,14 +44,25 @@ static __weak DKSettingsPopupHost *gPopup = nil;
     if ((self = [super initWithFrame:window.bounds])) {
         self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         self.backgroundColor = dimmed ? [UIColor colorWithWhite:0.0 alpha:0.35] : UIColor.clearColor;
+        self.overrideUserInterfaceStyle = DKSettingsThemeStyle(window);
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dismiss)
                                                    name:UIApplicationWillResignActiveNotification object:nil];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(dkUpdateTheme)
+                                                   name:@"AWEUIThemeChangeNotification" object:nil];
     }
     return self;
 }
 
 - (void)dealloc {
     [NSNotificationCenter.defaultCenter removeObserver:self];
+}
+
+- (void)dkUpdateTheme {
+    UIUserInterfaceStyle style = DKSettingsThemeStyle(self.window ?: self);
+    self.overrideUserInterfaceStyle = style;
+    if ([self.content isKindOfClass:DKSettingsTipView.class]) {
+        [(DKSettingsTipView *)self.content dkApplyThemeForDark:(style == UIUserInterfaceStyleDark)];
+    }
 }
 
 // 弹层自身的空白处也会把触摸转发到这里，按落点区分。
@@ -97,16 +115,14 @@ static const CGFloat kDKTipMargin = 12.0;
 static const CGFloat kDKTipIconHalf = 10.0;   // 尖角离 ⓘ 图标中心的距离
 
 // 圆角矩形 + 指向 ⓘ 的尖角，用 CAShapeLayer 画；尖角在上（气泡在下方）或在下。
-@interface DKSettingsTipView : UIView
-@property (nonatomic, strong) UILabel *label;
-@property (nonatomic, assign) CGFloat arrowX;
-@property (nonatomic, assign) BOOL arrowUp;
-@end
-
 @implementation DKSettingsTipView
 
 + (Class)layerClass {
     return CAShapeLayer.class;
+}
+
+- (void)dkApplyThemeForDark:(BOOL)dark {
+    ((CAShapeLayer *)self.layer).fillColor = (dark ? DKRGB(0x3A3B46, 1.0) : DKRGB(0x1C1D24, 0.94)).CGColor;
 }
 
 - (void)layoutSubviews {
@@ -134,9 +150,8 @@ void DKSettingsShowTip(UIView *source, NSString *text) {
     DKSettingsPopupHost *host = DKMakeHost(source, NO);
     if (!host) return;
 
-    BOOL dark = source.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     DKSettingsTipView *tip = [[DKSettingsTipView alloc] init];
-    ((CAShapeLayer *)tip.layer).fillColor = (dark ? DKRGB(0x3A3B46, 1.0) : DKRGB(0x1C1D24, 0.94)).CGColor;
+    [tip dkApplyThemeForDark:(DKSettingsThemeStyle(source) == UIUserInterfaceStyleDark)];
     tip.layer.shadowColor = UIColor.blackColor.CGColor;
     tip.layer.shadowOpacity = 0.18;
     tip.layer.shadowRadius = 12.0;

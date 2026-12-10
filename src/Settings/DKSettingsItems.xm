@@ -165,7 +165,7 @@ static NSString *DKOptionText(NSArray<NSString *> *options, NSInteger index) {
 BOOL DKSettingsShowValue(AWESettingItemModel *item, NSNumber *lockedValue) {
     NSArray<DKSettingsValue *> *values = DKSettingsItemValues(item);
     DKSettingsValue *spec = values.firstObject;
-    if (values.count != 1 || !((spec.kind == DKSettingsValueKindBool && item.cellType == 6)
+    if (values.count != 1 || !((spec.kind == DKSettingsValueKindBool && item.cellType == kDKSettingsCellSwitch)
         || (spec.kind == DKSettingsValueKindInteger && DKSettingsItemIsChoice(item)))) return NO;
     id raw = lockedValue ?: [spec currentValueInStore:NSUserDefaults.standardUserDefaults];
     NSInteger value = raw == NSNull.null ? 0 : [raw integerValue];
@@ -187,7 +187,7 @@ BOOL DKSettingsShowValue(AWESettingItemModel *item, NSNumber *lockedValue) {
 
 AWESettingItemModel *DKMakeSwitch(NSString *key, NSString *title, NSString *detail) {
     // cellType 6：开关行。detail 不写进项里，卡片样式下它会显示成副标题。
-    AWESettingItemModel *item = DKSettingsWithInfo(DKMakeItem(key, title, 6), detail);
+    AWESettingItemModel *item = DKSettingsWithInfo(DKMakeItem(key, title, kDKSettingsCellSwitch), detail);
     item.isSwitchOn = [NSUserDefaults.standardUserDefaults boolForKey:key];
     DKSettingsWithValues(item, @[ [DKSettingsValue boolWithKey:key] ], nil);
 
@@ -240,7 +240,7 @@ static AWESettingItemModel *DKMakeChoiceItem(NSString *key, NSString *title, NSA
     if (current < 0 || current >= (NSInteger)options.count) current = 0;
 
     // cellType 26：可点击、右侧显示 detail 与箭头。
-    AWESettingItemModel *item = DKMakeItem(key, title, 26);
+    AWESettingItemModel *item = DKMakeItem(key, title, kDKSettingsCellAction);
     item.detail = options[current];
     objc_setAssociatedObject(item, &kDKChoiceKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
@@ -251,7 +251,7 @@ static AWESettingItemModel *DKMakeChoiceItem(NSString *key, NSString *title, NSA
         UIViewController *presenter = DKSettingsCurrentPage();
         if (!presenter || !weakItem.isEnable) return;
         UIAlertController *sheet =
-            [UIAlertController alertControllerWithTitle:title message:nil
+            [UIAlertController alertControllerWithTitle:weakItem.title ?: title message:nil
                                          preferredStyle:UIAlertControllerStyleActionSheet];
         [options enumerateObjectsUsingBlock:^(NSString *name, NSUInteger index, __unused BOOL *stop) {
             [sheet addAction:[UIAlertAction actionWithTitle:name style:UIAlertActionStyleDefault
@@ -273,9 +273,10 @@ static AWESettingItemModel *DKMakeChoiceItem(NSString *key, NSString *title, NSA
     return item;
 }
 
-AWESettingItemModel *DKMakeChoiceConfirm(NSString *key, NSString *title, NSArray<NSString *> *options,
-                                         void (^confirm)(NSInteger index, UIViewController *presenter, dispatch_block_t commit)) {
-    NSInteger current = [NSUserDefaults.standardUserDefaults integerForKey:key];
+static AWESettingItemModel *DKMakeStoredChoice(NSString *key, NSString *title, NSArray<NSString *> *options, NSInteger defaultIndex,
+                                               void (^confirm)(NSInteger, UIViewController *, dispatch_block_t)) {
+    NSNumber *stored = [NSUserDefaults.standardUserDefaults objectForKey:key];
+    NSInteger current = [stored isKindOfClass:NSNumber.class] ? stored.integerValue : defaultIndex;
     AWESettingItemModel *item = DKMakeChoiceItem(key, title, options, current, ^(NSInteger index) {
         [NSUserDefaults.standardUserDefaults setInteger:index forKey:key];
     }, confirm);
@@ -283,12 +284,21 @@ AWESettingItemModel *DKMakeChoiceConfirm(NSString *key, NSString *title, NSArray
     return DKSettingsWithValues(item,
         @[ [DKSettingsValue integerWithKey:key minimum:0 maximum:(long long)options.count - 1] ],
         ^NSString *(NSArray *values, __unused BOOL brief) {
-            return DKOptionText(optionsCopy, values[0] == NSNull.null ? 0 : [values[0] integerValue]);
+            return DKOptionText(optionsCopy, values[0] == NSNull.null ? defaultIndex : [values[0] integerValue]);
         });
 }
 
+AWESettingItemModel *DKMakeChoiceConfirm(NSString *key, NSString *title, NSArray<NSString *> *options,
+                                         void (^confirm)(NSInteger index, UIViewController *presenter, dispatch_block_t commit)) {
+    return DKMakeStoredChoice(key, title, options, 0, confirm);
+}
+
 AWESettingItemModel *DKMakeChoice(NSString *key, NSString *title, NSArray<NSString *> *options) {
-    return DKMakeChoiceConfirm(key, title, options, nil);
+    return DKMakeStoredChoice(key, title, options, 0, nil);
+}
+
+AWESettingItemModel *DKMakeChoiceWithDefault(NSString *key, NSString *title, NSArray<NSString *> *options, NSInteger defaultIndex) {
+    return DKMakeStoredChoice(key, title, options, defaultIndex, nil);
 }
 
 #pragma mark - 文字输入
@@ -366,13 +376,13 @@ static void DKPresentTextInput(AWESettingItemModel *item, DKSettingsValue *value
 
 static AWESettingItemModel *DKMakeTextInputItem(NSString *key, NSString *title, NSUInteger maxWidth, _DKTextPrompt *prompt) {
     DKSettingsValue *value = [DKSettingsValue stringWithKey:key maxWidth:maxWidth];
-    AWESettingItemModel *item = DKMakeItem(key, title, 26);
+    AWESettingItemModel *item = DKMakeItem(key, title, kDKSettingsCellAction);
     item.detail = DKTextCurrent(value) ?: prompt.emptyDetail;
 
     __weak AWESettingItemModel *weakItem = item;
     item.cellTappedBlock = ^{
         if (!weakItem.isEnable) return;
-        DKPresentTextInput(weakItem, value, title, prompt, nil, nil);
+        DKPresentTextInput(weakItem, value, weakItem.title ?: title, prompt, nil, nil);
     };
     NSString *emptyDetail = prompt.emptyDetail;
     return DKSettingsWithValues(item, @[ value ], ^NSString *(NSArray *values, __unused BOOL brief) {
@@ -439,6 +449,70 @@ static NSAttributedString *DKSliderReadoutText(NSString *detail, NSString *note)
     return text;
 }
 
+void DKSettingsPresentSlider(AWESettingItemModel *item, NSString *title, NSString *message,
+                             NSInteger minimum, NSInteger maximum, NSInteger value,
+                             NSString *(^detail)(NSInteger value), NSString *(^note)(NSInteger value),
+                             void (^apply)(NSInteger value, BOOL finish)) {
+    UIViewController *presenter = DKSettingsCurrentPage();
+    if (!presenter || !detail || !apply) return;
+    DKAdjustBounds range = { minimum, MAX(minimum, maximum) };
+    value = DKClampSliderValue(value, range);
+    UIAlertController *alert =
+        [UIAlertController alertControllerWithTitle:title message:message
+                                     preferredStyle:UIAlertControllerStyleAlert];
+
+    UIViewController *box = [[UIViewController alloc] init];
+    box.preferredContentSize = CGSizeMake(250.0, 68.0);
+
+    UILabel *readout = [[UILabel alloc] init];
+    readout.attributedText = DKSliderReadoutText(detail(value), note ? note(value) : nil);
+    readout.textAlignment = NSTextAlignmentCenter;
+    readout.translatesAutoresizingMaskIntoConstraints = NO;
+    // 弹窗以优先级 250 把内容宽度约束为 preferredContentSize；读数横向紧贴文字的优先级低于它，内容不按文字收窄。
+    [readout setContentHuggingPriority:UILayoutPriorityDefaultLow - 1 forAxis:UILayoutConstraintAxisHorizontal];
+    [box.view addSubview:readout];
+
+    UISlider *slider = [[UISlider alloc] init];
+    slider.minimumValue = (float)range.minimum;
+    slider.maximumValue = (float)range.maximum;
+    slider.value = (float)value;
+    slider.continuous = YES;
+    slider.translatesAutoresizingMaskIntoConstraints = NO;
+    [box.view addSubview:slider];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [readout.topAnchor constraintEqualToAnchor:box.view.topAnchor constant:4.0],
+        [readout.leadingAnchor constraintEqualToAnchor:box.view.leadingAnchor constant:16.0],
+        [readout.trailingAnchor constraintEqualToAnchor:box.view.trailingAnchor constant:-16.0],
+        [readout.heightAnchor constraintEqualToConstant:22.0],
+        [slider.topAnchor constraintEqualToAnchor:readout.bottomAnchor constant:6.0],
+        [slider.leadingAnchor constraintEqualToAnchor:box.view.leadingAnchor constant:16.0],
+        [slider.trailingAnchor constraintEqualToAnchor:box.view.trailingAnchor constant:-16.0],
+        [slider.heightAnchor constraintEqualToConstant:30.0]
+    ]];
+    [alert setValue:box forKey:@"contentViewController"];
+
+    NSString *(^detailCopy)(NSInteger) = [detail copy];
+    NSString *(^noteCopy)(NSInteger) = [note copy];
+    void (^applyCopy)(NSInteger, BOOL) = [apply copy];
+    void (^applyValue)(float, BOOL) = ^(float raw, BOOL finish) {
+        NSInteger next = DKClampSliderValue((NSInteger)lroundf(raw), range);
+        readout.attributedText = DKSliderReadoutText(detailCopy(next), noteCopy ? noteCopy(next) : nil);
+        applyCopy(next, finish);
+    };
+
+    _DKSliderRelay *relay = [[_DKSliderRelay alloc] init];
+    relay.block = ^(UISlider *sender) { applyValue(sender.value, NO); };
+    objc_setAssociatedObject(slider, &kDKSliderRelayKey, relay, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [slider addTarget:relay action:@selector(changed:) forControlEvents:UIControlEventValueChanged];
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"完成" style:UIAlertActionStyleDefault
+                                            handler:^(__unused UIAlertAction *action) {
+        applyValue(slider.value, YES);
+    }]];
+    DKPresentFromSettings(presenter, alert, item);
+}
+
 // 滑条范围与说明在显示、点开、onChange 时求值，可随「扩展所有缩放与位移」变化；
 // 落盘值按 declared 声明，备份能容纳任一状态下写入的值。note 非空时弹窗读数后附一段提示，随拖动刷新。
 static AWESettingItemModel *DKMakeBoundedSlider(NSString *key, NSString *title, DKSliderMessageBlock message,
@@ -451,7 +525,7 @@ static AWESettingItemModel *DKMakeBoundedSlider(NSString *key, NSString *title, 
         return DKClampSliderValue(stored ? stored.integerValue : defaultValue, bounds());
     };
 
-    AWESettingItemModel *item = DKMakeItem(key, title, 26);
+    AWESettingItemModel *item = DKMakeItem(key, title, kDKSettingsCellAction);
     item.detail = detailBlock(currentValue());
 
     __weak AWESettingItemModel *weakItem = item;
@@ -467,66 +541,16 @@ static AWESettingItemModel *DKMakeBoundedSlider(NSString *key, NSString *title, 
     }
 
     item.cellTappedBlock = ^{
-        UIViewController *presenter = DKSettingsCurrentPage();
-        if (!presenter || !weakItem.isEnable) return;
-
+        if (!weakItem.isEnable) return;
         DKAdjustBounds range = bounds();
-        NSInteger value = currentValue();
-        UIAlertController *alert =
-            [UIAlertController alertControllerWithTitle:title message:message()
-                                         preferredStyle:UIAlertControllerStyleAlert];
-
-        UIViewController *box = [[UIViewController alloc] init];
-        box.preferredContentSize = CGSizeMake(250.0, 68.0);
-
-        UILabel *readout = [[UILabel alloc] init];
-        readout.attributedText = DKSliderReadoutText(detailBlock(value), noteCopy ? noteCopy(value) : nil);
-        readout.textAlignment = NSTextAlignmentCenter;
-        readout.translatesAutoresizingMaskIntoConstraints = NO;
-        // 弹窗以优先级 250 把内容宽度约束为 preferredContentSize；读数横向紧贴文字的优先级低于它，内容不按文字收窄。
-        [readout setContentHuggingPriority:UILayoutPriorityDefaultLow - 1 forAxis:UILayoutConstraintAxisHorizontal];
-        [box.view addSubview:readout];
-
-        UISlider *slider = [[UISlider alloc] init];
-        slider.minimumValue = (float)range.minimum;
-        slider.maximumValue = (float)range.maximum;
-        slider.value = (float)value;
-        slider.continuous = YES;
-        slider.translatesAutoresizingMaskIntoConstraints = NO;
-        [box.view addSubview:slider];
-
-        [NSLayoutConstraint activateConstraints:@[
-            [readout.topAnchor constraintEqualToAnchor:box.view.topAnchor constant:4.0],
-            [readout.leadingAnchor constraintEqualToAnchor:box.view.leadingAnchor constant:16.0],
-            [readout.trailingAnchor constraintEqualToAnchor:box.view.trailingAnchor constant:-16.0],
-            [readout.heightAnchor constraintEqualToConstant:22.0],
-            [slider.topAnchor constraintEqualToAnchor:readout.bottomAnchor constant:6.0],
-            [slider.leadingAnchor constraintEqualToAnchor:box.view.leadingAnchor constant:16.0],
-            [slider.trailingAnchor constraintEqualToAnchor:box.view.trailingAnchor constant:-16.0],
-            [slider.heightAnchor constraintEqualToConstant:30.0]
-        ]];
-        [alert setValue:box forKey:@"contentViewController"];
-
-        void (^applyValue)(float, BOOL) = ^(float raw, BOOL finish) {
-            NSInteger next = DKClampSliderValue((NSInteger)lroundf(raw), range);
-            readout.attributedText = DKSliderReadoutText(detailBlock(next), noteCopy ? noteCopy(next) : nil);
+        DKSettingsPresentSlider(weakItem, title, message(), range.minimum, range.maximum, currentValue(), detailBlock, noteCopy,
+                                ^(NSInteger next, BOOL finish) {
             [NSUserDefaults.standardUserDefaults setInteger:next forKey:key];
             if (onChangeCopy) onChangeCopy(next);
             if (!finish) return;
             weakItem.detail = detailBlock(next);
             DKSettingsReloadCurrentPage();
-        };
-
-        _DKSliderRelay *relay = [[_DKSliderRelay alloc] init];
-        relay.block = ^(UISlider *sender) { applyValue(sender.value, NO); };
-        objc_setAssociatedObject(slider, &kDKSliderRelayKey, relay, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [slider addTarget:relay action:@selector(changed:) forControlEvents:UIControlEventValueChanged];
-
-        [alert addAction:[UIAlertAction actionWithTitle:@"完成" style:UIAlertActionStyleDefault
-                                                handler:^(__unused UIAlertAction *action) {
-            applyValue(slider.value, YES);
-        }]];
-        DKPresentFromSettings(presenter, alert, weakItem);
+        });
     };
     return item;
 }
@@ -596,14 +620,16 @@ AWESettingItemModel *DKMakeAdjustSliderWithNote(NSString *key, NSString *title, 
 
 AWESettingItemModel *DKMakeAction(NSString *key, NSString *title, NSString *detail,
                                   void (^onTap)(AWESettingItemModel *item, UIViewController *presenter)) {
-    AWESettingItemModel *item = DKMakeItem(key, title, 26);
+    AWESettingItemModel *item = DKMakeItem(key, title, kDKSettingsCellAction);
     item.detail = detail ?: @"";
 
-    __weak AWESettingItemModel *weakItem = item;
-    void (^onTapCopy)(AWESettingItemModel *, UIViewController *) = [onTap copy];
-    item.cellTappedBlock = ^{
-        UIViewController *presenter = DKSettingsCurrentPage();
-        if (onTapCopy && presenter && weakItem.isEnable) onTapCopy(weakItem, presenter);
-    };
+    if (onTap) {
+        __weak AWESettingItemModel *weakItem = item;
+        void (^onTapCopy)(AWESettingItemModel *, UIViewController *) = [onTap copy];
+        item.cellTappedBlock = ^{
+            UIViewController *presenter = DKSettingsCurrentPage();
+            if (onTapCopy && presenter && weakItem.isEnable) onTapCopy(weakItem, presenter);
+        };
+    }
     return item;
 }

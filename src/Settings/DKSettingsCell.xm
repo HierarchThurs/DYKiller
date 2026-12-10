@@ -1,10 +1,10 @@
-// DKSettingsCell.xm — 设置行增强：标题末尾的 ⓘ 说明按钮与破坏性项的红色图标。
+// DKSettingsCell.xm — 设置行增强：标题末尾的 ⓘ 说明按钮、破坏性项的红色图标与列表行的拖动柄。
 
 #import "DKSettingsInternal.h"
 #import <objc/runtime.h>
 
 static char kDKInfoButtonKey;
-static char kDKTintedIconKey;   // 已换成红色版本的图标，避免重复着色
+static char kDKRedIconKey;  // 原图 → 同形的模板图，由图标视图着系统红
 
 static const CGFloat kDKInfoHitSide = 28.0;
 // 热区比图标宽，左缘往回收，图标与标题文字间距约 4pt。
@@ -51,58 +51,61 @@ static void DKInfoButtonLayout(AWESettingsTableViewCell *cell) {
     CGRect titleRect = [title convertRect:title.bounds toView:host];
     CGSize fit = [title sizeThatFits:CGSizeMake(CGFLOAT_MAX, CGRectGetHeight(titleRect))];
     CGFloat textWidth = MIN(ceil(fit.width), CGRectGetWidth(titleRect));
-    button.tintColor = [title.textColor colorWithAlphaComponent:0.45];
+    if (![button.tintColor isEqual:DKSettingsAccessoryTint()]) button.tintColor = DKSettingsAccessoryTint();
     button.frame = CGRectMake(CGRectGetMinX(titleRect) + textWidth + kDKInfoLeading,
                               CGRectGetMidY(titleRect) - kDKInfoHitSide / 2.0,
                               kDKInfoHitSide, kDKInfoHitSide);
 }
 
-// 用图标的 alpha 作蒙版填红色；抖音换了图标后按新图标重新着色。
+// 抖音在绑定与布局时写入标题色与图标：之后把标题设为系统红，图标换成同形的模板图并着系统红，深浅色随特征自动解析。
 static void DKDestructiveIconLayout(AWESettingsTableViewCell *cell) {
     AWESettingItemModel *item = [cell respondsToSelector:@selector(itemModel)] ? cell.itemModel : nil;
     if (!DKSettingsIsOwnItem(item) || !DKSettingsItemIsDestructive(item)) return;
+    UIColor *red = UIColor.systemRedColor;
+    UILabel *title = [cell respondsToSelector:@selector(titleLabel)] ? cell.titleLabel : nil;
+    if (title && ![title.textColor isEqual:red]) title.textColor = red;
+
     UIImageView *iconView = [cell respondsToSelector:@selector(iconImageView)] ? cell.iconImageView : nil;
     UIImage *icon = iconView.image;
-    if (!icon || objc_getAssociatedObject(iconView, &kDKTintedIconKey) == icon) return;
+    if (!icon) return;
+    if (![iconView.tintColor isEqual:red]) iconView.tintColor = red;
+    if (icon.renderingMode == UIImageRenderingModeAlwaysTemplate) return;
+    Class dynamicClass = %c(AWEUIDynamicImage);
+    UIImage *source = (dynamicClass && [icon isKindOfClass:dynamicClass] && [icon respondsToSelector:@selector(image)])
+        ? ([(AWEUIDynamicImage *)icon image] ?: icon) : icon;
+    UIImage *redIcon = objc_getAssociatedObject(source, &kDKRedIconKey);
+    if (!redIcon) {
+        redIcon = [source imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        objc_setAssociatedObject(source, &kDKRedIconKey, redIcon, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    iconView.image = redIcon;
+}
 
-    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat formatForTraitCollection:icon.traitCollection];
-    format.scale = icon.scale;
-    format.opaque = NO;
-    CGRect bounds = (CGRect){ CGPointZero, icon.size };
-    UIImage *red = [[[UIGraphicsImageRenderer alloc] initWithSize:icon.size format:format]
-        imageWithActions:^(UIGraphicsImageRendererContext *context) {
-            [icon drawInRect:bounds];
-            [UIColor.systemRedColor setFill];
-            UIRectFillUsingBlendMode(bounds, kCGBlendModeSourceIn);
-        }];
-    red = [red imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
-    iconView.image = red;
-    objc_setAssociatedObject(iconView, &kDKTintedIconKey, red, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+UIColor *DKSettingsAccessoryTint(void) {
+    static UIColor *tint;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ tint = [UIColor.labelColor colorWithAlphaComponent:0.45]; });
+    return tint;
+}
+
+void DKSettingsCellRefresh(AWESettingsTableViewCell *cell) {
+    if (!cell) return;
+    DKInfoButtonLayout(cell);
+    DKDestructiveIconLayout(cell);
+    DKSettingsListLayoutCell(cell);
 }
 
 %hook AWESettingsTableViewCell
 
+// 抖音在 setItemModel: 与 layoutSubviews 内部经 updateSubviewsColor / updateSubviewsAfterLayout 取色、写入图标并完成最终布局，行增强在两者之后补上。
 - (void)setItemModel:(id)model {
     %orig;
-    DKInfoButtonLayout(self);
-    DKDestructiveIconLayout(self);
-}
-
-// 抖音在这里按深浅色重配标题与图标颜色，红色图标要在它之后补上。
-- (void)updateSubviewsColor {
-    %orig;
-    DKDestructiveIconLayout(self);
-}
-
-// 抖音在这里强制完成 containerView 布局，标题 frame 此时已是最终值。
-- (void)updateSubviewsAfterLayout {
-    %orig;
-    DKInfoButtonLayout(self);
+    DKSettingsCellRefresh(self);
 }
 
 - (void)layoutSubviews {
     %orig;
-    DKInfoButtonLayout(self);
+    DKSettingsCellRefresh(self);
 }
 
 %new

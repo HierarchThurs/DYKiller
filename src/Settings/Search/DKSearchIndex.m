@@ -322,16 +322,17 @@ static void DKMergeCurrentPage(UIViewController *page, NSArray<DKSettingsPage *>
     for (AWESettingSectionModel *section in DKSettingsPageSections(page)) {
         for (AWESettingItemModel *item in section.itemArray) {
             NSString *identifier = item.identifier;
-            if (!identifier.length) continue;
+            NSString *title = DKSettingsSearchTitle(item);
+            if (!identifier.length || !title) continue;
             DKSearchEntry *entry = byIdentifier[identifier];
             if (!entry) {
-                entry = DKMakeEntry(identifier, item.title ?: identifier, item.svgIconImageName,
+                entry = DKMakeEntry(identifier, title.length ? title : identifier, item.svgIconImageName,
                                     pageTitle, section.sectionHeaderTitle, pagePath, NO, out.count);
                 [out addObject:entry];
                 byIdentifier[identifier] = entry;
             }
             if (!isMain) entry.onCurrentPage = YES;
-            if (item.title.length) entry.title = item.title;
+            if (title.length) entry.title = title;
             if (item.svgIconImageName.length) entry.icon = item.svgIconImageName;
             DKResetFields(entry, item.detail, DKSettingsItemInfo(item), identifier);
             entry.lockReason = DKItemLockReason(item);

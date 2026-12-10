@@ -18,6 +18,9 @@ void DKSearchDetach(UIViewController *page);
 /// 按页面尺寸重算底部预留高度（让最后一行能滚到圆钮之上）。
 void DKSearchUpdateInsets(UIViewController *page);
 
+/// 若搜索层正处于展开态则立即收起，保持入口与底部占位不变。
+void DKSearchCollapseIfNeeded(UIViewController *page);
+
 #ifdef __cplusplus
 }
 #endif

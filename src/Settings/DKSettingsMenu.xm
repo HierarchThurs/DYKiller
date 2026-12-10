@@ -10,6 +10,9 @@
 static char kDKViewModelKey;   // 手动创建的设置页把 viewModel 挂在这，有值即 DYKiller 页面
 static char kDKPageNoteKey;    // 页面顶部说明文字
 static char kDKPageNoteViewKey; // 承载顶部说明的表头视图
+static char kDKOnReloadKey;    // 页面重载前刷新行标题/详情的回调
+static char kDKPageCurrentKey; // 页面行数据已是最新：只被系统弹窗遮挡过，重新出现无需整表重载
+static char kDKAlertPresentingKey; // 页面正在弹出系统弹窗
 
 // 顶部说明的排版：左右缩进与抖音分区页脚文字一致（卡片外边距 16 + 文字缩进 16）。
 static const CGFloat kDKNoteInset = 32.0;
@@ -61,6 +64,31 @@ NSArray<NSString *> *DKSettingsRegisteredKeys(void) {
 
 // 当前显示的 DYKiller 设置页；子页出现时由 viewWillAppear 接管。
 static __weak AWESettingBaseViewController *gSettingsPresenter = nil;
+static NSHashTable<AWESettingBaseViewController *> *gDKSettingsPages = nil;
+
+UIUserInterfaceStyle DKSettingsThemeStyle(UIView *view) {
+    Class manager = %c(AWEUIThemeManager);
+    if (manager && [manager respondsToSelector:@selector(isLightTheme)]) {
+        return [manager isLightTheme] ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+    }
+    UIUserInterfaceStyle style = view.window.windowScene.traitCollection.userInterfaceStyle;
+    return style == UIUserInterfaceStyleDark ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+}
+
+// 抖音主窗口钉死浅色且设置行收不到主题切换：设置页及其弹出的控制器按抖音主题覆盖深浅色，页内系统动态色与插件动态色随之解析；
+// 抖音在主题切换时会重写行内图标，可见行再补一次行增强。
+static void DKSettingsApplyThemeToPage(AWESettingBaseViewController *page) {
+    if (!page) return;
+    UIUserInterfaceStyle style = DKSettingsThemeStyle(page.viewIfLoaded);
+    if (page.overrideUserInterfaceStyle != style) page.overrideUserInterfaceStyle = style;
+    UIViewController *presented = page.presentedViewController;
+    if (presented && presented.overrideUserInterfaceStyle != style) presented.overrideUserInterfaceStyle = style;
+    if (!page.isViewLoaded) return;
+    Class cellClass = %c(AWESettingsTableViewCell);
+    for (UITableViewCell *cell in DKSettingsPageTableView(page).visibleCells) {
+        if (cellClass && [cell isKindOfClass:cellClass]) DKSettingsCellRefresh((AWESettingsTableViewCell *)cell);
+    }
+}
 
 UIViewController *DKSettingsCurrentPage(void) {
     return gSettingsPresenter;
@@ -92,8 +120,17 @@ void DKSettingsEnumerateItems(UIViewController *page, void (^block)(AWESettingIt
     }
 }
 
+void DKSettingsOnReload(AWESettingItemModel *item, void (^onReload)(AWESettingItemModel *item)) {
+    if (!item) return;
+    objc_setAssociatedObject(item, &kDKOnReloadKey, [onReload copy], OBJC_ASSOCIATION_COPY_NONATOMIC);
+}
+
 void DKSettingsReloadCurrentPage(void) {
     UIViewController *page = gSettingsPresenter;
+    DKSettingsEnumerateItems(page, ^(AWESettingItemModel *item) {
+        void (^onReload)(AWESettingItemModel *) = objc_getAssociatedObject(item, &kDKOnReloadKey);
+        if (onReload) onReload(item);
+    });
     DKSettingsApplyLocks(DKPageViewModel(page).sectionDataArray);
     [DKSettingsPageTableView(page) reloadData];
 }
@@ -149,6 +186,9 @@ static void DKShowEmptyPlaceholder(UIViewController *page) {
 // 手动建一个设置页：卡片样式要在 viewDidLoad 前设好（抖音在那里按 useCardUIStyle 配样式）。
 static AWESettingBaseViewController *DKMakeSettingsPage(NSString *title, NSArray *sections) {
     AWESettingBaseViewController *page = [[%c(AWESettingBaseViewController) alloc] init];
+    if (!gDKSettingsPages) gDKSettingsPages = [NSHashTable weakObjectsHashTable];
+    [gDKSettingsPages addObject:page];
+    page.overrideUserInterfaceStyle = DKSettingsThemeStyle(nil);
     if ([page respondsToSelector:@selector(setUseCardUIStyle:)]) page.useCardUIStyle = YES;
     if ([page respondsToSelector:@selector(setColorStyle:)]) page.colorStyle = 2;
 
@@ -221,7 +261,7 @@ static AWESettingItemModel *DKMakeEntry(NSString *identifier, NSString *title) {
     item.title = title;
     item.detail = @"";
     item.type = 0;
-    item.cellType = 26;                // 可点击跳转型 cell
+    item.cellType = kDKSettingsCellAction;
     item.isEnable = YES;
     return item;
 }
@@ -252,7 +292,7 @@ static AWESettingItemModel *DKMakeLinkEntry(DKSettingsLink *spec) {
     return item;
 }
 
-// 布局分区 → 抖音分区；未登记的键与空分区跳过。
+// 布局分区 → 抖音分区；未登记的键与空分区跳过，列表锚点展开成多行。
 static NSArray<AWESettingSectionModel *> *DKBuildSections(NSArray<DKSettingsSection *> *layout) {
     NSMutableArray<AWESettingSectionModel *> *sections = [NSMutableArray array];
     for (DKSettingsSection *spec in layout) {
@@ -270,9 +310,7 @@ static NSArray<AWESettingSectionModel *> *DKBuildSections(NSArray<DKSettingsSect
                 item = DKMakeLinkEntry(row);
                 icon = ((DKSettingsLink *)row).icon;
             }
-            if (!item) continue;
-            DKSettingsPrepareItem(item, icon);
-            [items addObject:item];
+            if (item) [items addObjectsFromArray:DKSettingsListExpand(item, icon)];
         }
         if (items.count) [sections addObject:DKSettingsMakeSection(spec.header, spec.footer, items)];
     }
@@ -356,6 +394,11 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     return DKSettingsIsOwnItem(item) ? item : nil;
 }
 
+static BOOL DKIsModalOverlayController(UIViewController *controller) {
+    return [controller isKindOfClass:UIAlertController.class]
+        || [controller isKindOfClass:UIColorPickerViewController.class];
+}
+
 %hook AWESettingBaseViewController
 
 // 手动创建的设置页 viewModel 为 nil 时，回落到我们挂载的关联对象。
@@ -365,19 +408,42 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     return orig;
 }
 
-// 本插件的页面重新出现时（含从子页面返回）接回弹窗宿主，重算联动锁并刷新各行。
+// 本插件的页面首次出现或从子页面返回时接回弹窗宿主，重算联动锁并刷新各行。
+// 弹窗与系统颜色选择器弹出与关闭时页面同样收到消失与出现回调，抖音的弹出钩子还会在弹窗关闭后异步再补发一次出现回调；
+// 弹窗内的改动已由各自的增量刷新落到行上，只被弹窗遮挡过的页面每次重新出现都不再整表重载，以免打断行动画。
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
     if (!DKPageViewModel(self)) return;
     gSettingsPresenter = self;
-    DKSettingsReloadCurrentPage();
+    if (![objc_getAssociatedObject(self, &kDKPageCurrentKey) boolValue]) {
+        DKSettingsReloadCurrentPage();
+        objc_setAssociatedObject(self, &kDKPageCurrentKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    DKSettingsListAttach(self);
     DKSearchAttach(self);
+}
+
+// 抖音在弹出过程中同步回调 viewWillDisappear:，此时 presentedViewController 尚未赋值，弹出前先记下模态遮挡。
+- (void)presentViewController:(UIViewController *)controller animated:(BOOL)animated completion:(void (^)(void))completion {
+    BOOL own = DKPageViewModel(self) != nil;
+    if (own && controller) controller.overrideUserInterfaceStyle = DKSettingsThemeStyle(self.view);
+    BOOL overlay = own && DKIsModalOverlayController(controller);
+    if (overlay) objc_setAssociatedObject(self, &kDKAlertPresentingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    %orig;
+    if (overlay) objc_setAssociatedObject(self, &kDKAlertPresentingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
     %orig;
     if (!DKPageViewModel(self)) return;
-    DKSearchDetach(self);
+    BOOL overlay = [objc_getAssociatedObject(self, &kDKAlertPresentingKey) boolValue]
+        || DKIsModalOverlayController(self.presentedViewController);
+    if (overlay) {
+        DKSearchCollapseIfNeeded(self);
+    } else {
+        objc_setAssociatedObject(self, &kDKPageCurrentKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        DKSearchDetach(self);
+    }
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -392,10 +458,10 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     DKSearchUpdateInsets(self);
 }
 
-// 抖音点行时直接调 cellTappedBlock，不看 isEnable；灰显项在这里拦下。
+// 抖音点行时直接调 cellTappedBlock，不看 isEnable；灰显项与只读展示行在这里拦下。
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     AWESettingItemModel *item = DKPageViewModel(self) ? DKOwnItemAtIndexPath(self, indexPath) : nil;
-    if (item && !item.isEnable) {
+    if (item && (!item.isEnable || (item.cellType == kDKSettingsCellAction && !item.cellTappedBlock))) {
         [tableView deselectRowAtIndexPath:indexPath animated:NO];
         return;
     }
@@ -405,7 +471,8 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
 %new
 - (BOOL)tableView:(UITableView *)tableView shouldHighlightRowAtIndexPath:(NSIndexPath *)indexPath {
     AWESettingItemModel *item = DKPageViewModel(self) ? DKOwnItemAtIndexPath(self, indexPath) : nil;
-    return !(item && !item.isEnable);
+    if (item && (!item.isEnable || (item.cellType == kDKSettingsCellAction && !item.cellTappedBlock))) return NO;
+    return !item || DKSettingsListAllowsHighlight(tableView, indexPath);
 }
 
 %end
@@ -431,7 +498,7 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
     entry.detail = DK_VERSION;
     entry.type = 0;
     entry.svgIconImageName = @"ic_gearsimplify_outlined_20";
-    entry.cellType = 26;               // 可点击跳转型 cell
+    entry.cellType = kDKSettingsCellAction;
     entry.colorStyle = 0;
     entry.isEnable = YES;
 
@@ -453,3 +520,14 @@ static AWESettingItemModel *DKOwnItemAtIndexPath(AWESettingBaseViewController *p
 }
 
 %end
+
+%ctor {
+    %init;
+    [NSNotificationCenter.defaultCenter addObserverForName:@"AWEUIThemeChangeNotification" object:nil
+                                                   queue:NSOperationQueue.mainQueue
+                                              usingBlock:^(__unused NSNotification *note) {
+        for (AWESettingBaseViewController *page in gDKSettingsPages.allObjects) {
+            DKSettingsApplyThemeToPage(page);
+        }
+    }];
+}

@@ -1,6 +1,7 @@
 // DKCatalogSettings.m — 动态目录设置界面的行、重命名页与落盘值。
 
 #import "DKCatalogSettings.h"
+#import "DKSettingsInternal.h"
 
 static const NSUInteger kDKCatalogNameMaxWidth = 24;
 
@@ -26,6 +27,9 @@ NSArray<AWESettingItemModel *> *DKCatalogModeRows(DKCatalog *catalog, NSUInteger
         DKSettingsWithInfo(row, info);
         DKCatalogSetIcon(row, icon);
         if (onChange) DKSettingsOnChange(row, onChange);
+        DKSettingsOnReload(row, ^(AWESettingItemModel *item) {
+            item.title = [catalog titleForEntry:entry] ?: entry.identifier;
+        });
         [rows addObject:row];
     }
     return rows;
@@ -45,6 +49,9 @@ static void DKCatalogOpenRename(NSArray<DKCatalog *> *catalogs, UIViewController
                 AWESettingItemModel *row = DKMakeTextInputWithPrompt([catalog nameKeyForIdentifier:entry.identifier],
                     title ?: placeholder, placeholder, kDKCatalogNameMaxWidth, @"留空后恢复抖音默认名称。", @"默认", @"恢复默认");
                 DKCatalogSetIcon(row, group.icon);
+                DKSettingsOnReload(row, ^(AWESettingItemModel *item) {
+                    item.title = [catalog titleForEntry:entry] ?: placeholder;
+                });
                 [rows addObject:row];
             }
             if (rows.count) [sections addObject:DKSettingsMakeSection(DKCatalogGroupTitle(group), nil, rows)];
