@@ -9,6 +9,7 @@
 typedef NS_ENUM(NSInteger, DKAdjustKind) {
     DKAdjustKindScale = 0,   // 百分比，扩展范围 0–200
     DKAdjustKindOffset = 1,  // pt，正值上移；扩展范围 -100–200
+    DKAdjustKindAlpha = 2,   // 透明度百分比，扩展范围 0–100
 };
 
 typedef struct {

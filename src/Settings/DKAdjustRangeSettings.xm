@@ -4,10 +4,10 @@
 #import "DKKeys.h"
 #import "DKSettingsInternal.h"
 
-// 一行清单：「互动按钮缩放、头像缩放：50%–100% → 0%–200%」。先列缩放、再列位移，同类按登记顺序。
+// 一行清单：「互动按钮缩放、头像缩放：50%–100% → 0%–200%」。先列缩放、再列位移与透明度，同类按登记顺序。
 static NSArray<NSString *> *DKAdjustConfirmLines(void) {
     NSMutableArray<NSString *> *keys = [NSMutableArray array];
-    for (NSNumber *kind in @[ @(DKAdjustKindScale), @(DKAdjustKindOffset) ]) {
+    for (NSNumber *kind in @[ @(DKAdjustKindScale), @(DKAdjustKindOffset), @(DKAdjustKindAlpha) ]) {
         for (NSString *key in DKAdjustKeys()) {
             if (DKAdjustKindForKey(key) == kind.integerValue) [keys addObject:key];
         }

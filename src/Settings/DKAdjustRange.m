@@ -54,6 +54,9 @@ static void DKAdjustLoad(NSArray<NSString *> **outKeys, NSDictionary<NSString *,
         DKAdjustAdd(list, map, DKKeyGlassTabBarCapsuleHeight, DKAdjustKindScale, 60, 100, 100);
         DKAdjustAdd(list, map, DKKeyGlassTabBarCapsuleLength, DKAdjustKindScale, 80, 100, 100);
         DKAdjustAdd(list, map, DKKeyGlassTabBarPlusSize, DKAdjustKindScale, 60, 100, 100);
+        // 倍速悬浮按钮
+        DKAdjustAdd(list, map, DKKeySpeedFloatScale, DKAdjustKindScale, 50, 150, 100);
+        DKAdjustAdd(list, map, DKKeySpeedFloatAlpha, DKAdjustKindAlpha, 10, 100, 100);
         keys = [list copy];
         specs = [map copy];
     });
@@ -116,6 +119,7 @@ DKAdjustBounds DKAdjustExtendedBounds(NSString *key) {
     switch (spec.kind) {
         case DKAdjustKindScale: return (DKAdjustBounds){ 0, 200 };
         case DKAdjustKindOffset: return (DKAdjustBounds){ -100, 200 };
+        case DKAdjustKindAlpha: return (DKAdjustBounds){ 0, 100 };
     }
     return spec.normal;
 }
