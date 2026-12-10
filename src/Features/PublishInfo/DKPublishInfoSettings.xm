@@ -53,7 +53,7 @@ static void DKRegisterPartColors(BOOL location) {
     });
     DKSettingsRegister(gradientKey, ^AWESettingItemModel *{
         return DKPublishRefreshing(DKMakeColorGradientInput(gradientKey, [NSString stringWithFormat:@"%@渐变颜色", part], DKPublishSample(sampleText)),
-            [NSString stringWithFormat:@"输入 2–8 个十六进制颜色并以英文逗号分隔，顺序即为从左至右的渐变顺序。仅在%@颜色模式为「自定义渐变」时生效。", part]);
+            [NSString stringWithFormat:@"2–8 个颜色，自上而下即从左至右的渐变顺序：点颜色行换色，按住右侧拖动柄排序，左滑删除；不透明度整条共用。仅在%@颜色模式为「自定义渐变」时生效。", part]);
     });
 }
 

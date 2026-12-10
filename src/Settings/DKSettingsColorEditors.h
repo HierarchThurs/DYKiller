@@ -1,4 +1,4 @@
-// DKSettingsColorEditors.h — 颜色编辑入口：系统选色器、十六进制输入页与渐变颜色页。
+// DKSettingsColorEditors.h — 颜色编辑入口：系统选色器与十六进制输入页。
 
 #import "DKSettings.h"
 
@@ -8,11 +8,5 @@ void DKSettingsPresentSystemColorPicker(UIViewController *presenter, NSString *t
 
 @interface DKColorTextController : UIViewController
 - (instancetype)initWithTitle:(NSString *)title value:(NSString *)value sample:(DKColorSample *)sample
-                   completion:(void (^)(NSString *value))completion;
-@end
-
-/// 渐变颜色设置子页面：预览、逐色系统选择器/十六进制、拖动排序、删除、添加、整条不透明度。
-@interface DKGradientColorController : UIViewController
-- (instancetype)initWithTitle:(NSString *)title value:(NSString *)gradient sample:(DKColorSample *)sample
                    completion:(void (^)(NSString *value))completion;
 @end
